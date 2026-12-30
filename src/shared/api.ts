@@ -353,6 +353,9 @@ export interface HomeConfig {
   wallpaper_dim: number
   /** Snow falling over the wallpaper, behind the apps (launcher 1.13.0 and newer). Themes carry it. */
   snow: boolean
+  heroes: boolean
+  /** A figure behind the apps whose head follows the one in focus; it covers the wallpaper. */
+  portrait: 'off' | 'spider'
   /** Shading over the wallpaper: strength and reach (percent of the screen's height). The top one is the Shelf layout's. */
   /** The on-TV editor (experimental): its Customize icon shows in the top bar only while this is on. */
   edit_on_tv: boolean
@@ -511,6 +514,8 @@ export interface HomeConfig {
   viz_sensitivity: number
   /** Read only: a wallpaper is set. */
   has_wallpaper?: boolean
+  /** Whether this Home was built with the moving figure's pictures. */
+  has_portrait?: boolean
   /** Read only: the TV's HDMI and other ports, as the Inputs menu names them (launchers after 1.12.0). */
   tv_inputs?: TvInput[]
   /** Read only: the quick-settings icons this TV can open (others are hidden on the TV). */

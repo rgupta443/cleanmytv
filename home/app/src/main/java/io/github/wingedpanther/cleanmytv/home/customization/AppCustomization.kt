@@ -137,7 +137,7 @@ fun AppCustomization(config: HomeConfig, ctx: Context, apps: List<TvApp>) {
         TvSlider(
             title = tr("Apps in the dock"),
             value = config.dockSize,
-            min = 0, max = 8, unit = if (config.dockSize == 0) tr(" apps (off)") else tr(" apps"),
+            min = 0, max = 60, unit = if (config.dockSize == 0) tr(" apps (off)") else tr(" apps"),
             onChange = { ConfigStore.update(ctx, JSONObject().put("dock_size", it)) }
         )
 

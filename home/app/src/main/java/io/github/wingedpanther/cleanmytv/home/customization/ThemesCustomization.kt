@@ -85,6 +85,14 @@ fun ThemesCustomization(config: HomeConfig, ctx: Context, preview: MutableState<
         // ---- Wallpaper ----
         Text(tr("Wallpaper"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         UndoRow(ctx, "wallpaper")
+        if (remember { io.github.wingedpanther.cleanmytv.home.hasPortraits(ctx) }) {
+            TvSwitch(
+                title = tr("Moving Spider-Man"),
+                subtitle = tr("His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off."),
+                checked = config.portrait != "off",
+                onCheckedChange = { ConfigStore.update(ctx, JSONObject().put("portrait", if (it) "spider" else "off")) }
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TvPrimaryButton(text = tr("From your phone"), onClick = { phone = true }, modifier = Modifier.findable(tr("Wallpaper")))
             TvSecondaryButton(text = tr("Bing picture of the day"), onClick = {
@@ -92,6 +100,7 @@ fun ThemesCustomization(config: HomeConfig, ctx: Context, preview: MutableState<
                 val before = Undo.begin(ctx, wallpaper = true)
                 scope.launch {
                     val failed = Wallpapers.bing(ctx)
+                    if (failed == null) Wallpapers.show(ctx)
                     bing = failed?.let { tr("That didn't work: {why}.", "why" to it) } ?: ""
                     if (failed == null) Undo.end("wallpaper", tr("New wallpaper: Bing's picture of the day."), before, wallpaper = true)
                 }
@@ -99,6 +108,12 @@ fun ThemesCustomization(config: HomeConfig, ctx: Context, preview: MutableState<
             if (hasWallpaper) TvSecondaryButton(text = tr("No wallpaper"), onClick = { aside(); Undo.around(ctx, "wallpaper", tr("The wallpaper is off."), wallpaper = true) { Wallpapers.remove(ctx) } })
         }
         if (bing.isNotEmpty()) Text(bing, color = MUTED_COLOR, fontSize = 13.sp)
+        TvSwitch(
+            title = tr("Superheroes"),
+            subtitle = tr("Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead."),
+            checked = config.heroes,
+            onCheckedChange = { ConfigStore.update(ctx, JSONObject().put("heroes", it)) }
+        )
         TvSwitch(
             title = tr("Snow"),
             subtitle = tr("Gentle snow over the wallpaper, behind the apps. The Christmas theme turns it on."),

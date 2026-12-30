@@ -93,6 +93,7 @@ val SETTINGS_INDEX: List<Findable> = run {
         Findable("Bing picture of the day", "bing daily picture", T),
         Findable("Bing every day", "bing daily automatic wallpaper change", T),
         Findable("Show where it was taken", "bing caption place location where photo", T),
+        Findable("Superheroes", "hero superhero cape city animated moving background", T),
         Findable("Snow", "snowflakes falling winter christmas december", T),
         Findable("Slideshow photos", "slides slideshow photo", T),
         Findable("Day and night", "schedule evening night morning time swap", T),

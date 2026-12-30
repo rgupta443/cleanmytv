@@ -49,6 +49,12 @@ object Wallpapers {
         ConfigStore.wallpaperChanged()
     }
 
+    /** The owner just picked a picture: nothing that covers the wallpaper stays on, or they would never see it. */
+    fun show(ctx: Context) {
+        val cfg = ConfigStore.config.value
+        if (cfg.portrait != "off" || cfg.fireWall) ConfigStore.update(ctx, JSONObject().put("portrait", "off").put("fire_wall", false))
+    }
+
     fun remove(ctx: Context) {
         ConfigStore.wallpaper(ctx).delete()
         captionFile(ctx).delete()

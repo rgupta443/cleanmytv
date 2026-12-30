@@ -847,6 +847,8 @@
   "Sleep timer": "Wyłącznik czasowy",
   "Sleep timer: 15, 30, 60, 90, 120 min, off": "Wyłącznik czasowy: 15, 30, 60, 90, 120 min, wył.",
   "Slideshow": "Pokaz slajdów",
+  "Superheroes": "Superbohaterowie",
+  "Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead.": "Bohaterowie latają nad nocnym miastem za aplikacjami. Z tapetą zamiast nich unoszą się żarzące iskry.",
   "Snow": "Śnieg",
   "Some TVs switch to \"Use the keyboard on your mobile device\" after a restart or standby. Home puts your keyboard back straight away. Turn it off if you type from the Google TV app on your phone right after turning the TV on.": "Niektóre TV po restarcie lub czuwaniu przełączają się na „Użyj klawiatury na urządzeniu mobilnym”. Ekran główny od razu przywraca Twoją klawiaturę. Wyłącz to, jeśli zaraz po włączeniu TV piszesz z aplikacji Google TV na telefonie.",
   "Something at {host} turns every connection away, even the TV's Cast service, so another device may have the same address. Check the IP address on the TV's network screen, or give the TV a fixed IP in its network settings.": "Coś pod adresem {host} odrzuca każde połączenie, nawet usługę Cast TV, więc inne urządzenie może mieć ten sam adres. Sprawdź adres IP na ekranie sieci TV albo nadaj TV stały adres IP w ustawieniach sieci.",
@@ -1654,5 +1656,12 @@
   "the {buttons} buttons on the remote": "przyciski {buttons} na pilocie",
   "On this TV, only Google TV's launcher hears these remote buttons: {buttons}. CleanMyTV switches it off while Home is in charge, so they do nothing. Keeping Google TV's launcher on should bring them back.": "Na tym telewizorze tylko launcher Google TV odbiera te przyciski pilota: {buttons}. CleanMyTV wyłącza go, gdy rządzi Home, więc nic nie robią. Jeśli zostawisz launcher Google TV włączony, powinny wrócić.",
   "On this TV, only {pkg} hears these remote buttons: {buttons}. It's switched off, so they do nothing. Turn it back on in Clean up, under Already off.": "Na tym telewizorze tylko {pkg} odbiera te przyciski pilota: {buttons}. Ta aplikacja jest wyłączona, więc nic nie robią. Włącz ją z powrotem w Porządkach, w sekcji Już wyłączone.",
-  "On this TV, only {pkg} hears these remote buttons: {buttons}. CleanMyTV switches it off when Home takes over, so they stop working then.": "Na tym telewizorze tylko {pkg} odbiera te przyciski pilota: {buttons}. CleanMyTV wyłącza tę aplikację, gdy Home przejmuje ekran główny, i wtedy przestają działać."
+  "On this TV, only {pkg} hears these remote buttons: {buttons}. CleanMyTV switches it off when Home takes over, so they stop working then.": "Na tym telewizorze tylko {pkg} odbiera te przyciski pilota: {buttons}. CleanMyTV wyłącza tę aplikację, gdy Home przejmuje ekran główny, i wtedy przestają działać.",
+  "Moving Spider-Man": "Ruchomy Spider-Man",
+  "His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off.": "Jego głowa podąża za wybraną aplikacją. Gdy jest włączony, zasłania tapetę; nowy obraz go wyłącza.",
+  "Moving Spider-Man is showing.": "Wyświetlany jest ruchomy Spider-Man.",
+  "A video is playing as the background.": "W tle odtwarzany jest film.",
+  "Your picture is on the TV.": "Twój obraz jest na telewizorze.",
+  "Drop a picture here": "Upuść obraz tutaj",
+  "It is cropped to fill the screen and becomes the background straight away.": "Zostanie przycięty do ekranu i od razu stanie się tłem."
 }

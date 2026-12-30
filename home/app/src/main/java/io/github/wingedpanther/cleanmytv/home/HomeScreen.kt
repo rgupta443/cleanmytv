@@ -339,7 +339,8 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
         }
     }
     val fireVersion by Fire.version.collectAsState()
-    val fireWall = cfg.fireWall && remember(fireVersion) { Fire.ready(ctx) }
+    val portraits = cfg.portrait != "off" && remember { hasPortraits(ctx) }
+    val fireWall = portraits || cfg.fireWall && remember(fireVersion) { Fire.ready(ctx) }
     // Idle screen: no button pressed for cfg.idleMinutes, and nothing open over Home. Any button wakes it,
     // and that press only wakes it, so it can't open the app that happens to have focus.
     var idle by remember { mutableStateOf(false) }
@@ -725,7 +726,8 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
         else if (glass && cfg.glassBackdrop == "slate") GlassBackdrop()
         else if (glassOnSky) SkyBackdrop(cfg, weather?.code, motion)
         else if (fireWall) {
-            FireWallpaper(cfg, motion)
+            if (portraits) PortraitWallpaper(resumed(), motion && !anyOpen)
+            else FireWallpaper(cfg, motion)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = cfg.wallpaperDim / 100f)))
         } else wallpaper?.let {
             Box(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent { drawContent(); if (baked) shades(cfg, shown) }) {
@@ -736,6 +738,11 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
         if (glassOnPhoto) GlassScrim()
         IntroLayer(intro)
         if (!text && !glass && !roomed && cfg.followColour && cfg.wash > 0) Wash(focusColour, cfg)
+        if (!text && !glass && !roomed && cfg.heroes && !fireWall) { // a video behind Home has its own life
+            // Over the owner's own picture, drifting embers instead of figures that would fight with it.
+            if (wallpaper == null) Heroes(running = resumed() && motion && !anyOpen, city = true)
+            else Embers(running = resumed() && motion && !anyOpen)
+        }
         if (!text && !glass && !roomed && cfg.snow) {
             // Still while anything is open over Home, and with the TV's animations off.
             Snow(running = resumed() && motion && !anyOpen)
@@ -1677,15 +1684,58 @@ private fun SectionTitle(text: String, still: Modifier) {
     Text(text, color = TEXT, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = still.padding(start = BLEED, top = 12.dp))
 }
 
+/**
+ * A row that goes round: Right on the last tile lands on the first, Left on the first on the last. The far end
+ * usually isn't drawn yet, so the row scrolls there and hands the focus over once the tile exists.
+ */
+private class Roll(private val state: LazyListState, private val count: Int, private val scope: kotlinx.coroutines.CoroutineScope) {
+    private val first = FocusRequester()
+    private val last = FocusRequester()
+
+    fun at(i: Int): Modifier {
+        val to = rollTarget(i, count, 1)
+        val back = rollTarget(i, count, -1)
+        if (to == null && back == null) return Modifier
+        return Modifier.focusRequester(if (i == 0) first else last).onPreviewKeyEvent { e ->
+            val target = when (e.key) { Key.DirectionRight -> to; Key.DirectionLeft -> back; else -> null }
+            if (target == null || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            scope.launch {
+                state.scrollToItem(target)
+                val end = if (target == 0) first else last
+                for (k in 0 until 5) {
+                    withFrameNanos { }
+                    if (runCatching { end.requestFocus() }.isSuccess) break
+                }
+            }
+            true
+        }
+    }
+}
+
+/** Where a move [by] one from tile [i] of [count] wraps to, or null when it's an ordinary move. */
+internal fun rollTarget(i: Int, count: Int, by: Int): Int? = when {
+    count < 2 -> null
+    by > 0 && i == count - 1 -> 0
+    by < 0 && i == 0 -> count - 1
+    else -> null
+}
+
+@Composable
+private fun rememberRoll(state: LazyListState, count: Int): Roll {
+    val scope = rememberCoroutineScope()
+    return remember(state, count) { Roll(state, count, scope) }
+}
+
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 private fun TileRow(section: String, list: List<TvApp>, ui: Ui, w: Dp, big: Boolean, rowSpec: BringIntoViewSpec, pad: PaddingValues) {
     val state = rememberLazyListState()
     BackToStart(state)
+    val roll = rememberRoll(state, list.size)
     val row = @Composable {
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(GAP), contentPadding = pad) {
             val tw = if (ui.shape == "wide") w else w * 0.72f
-            items(list, key = { it.pkg }) { app -> Tile(section, app, ui, Modifier.width(tw), big) }
+            items(list.size, key = { list[it].pkg }) { i -> Tile(section, list[i], ui, Modifier.width(tw).then(roll.at(i)), big) }
         }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides if (ui.cfg.pinFocus) PINNED else rowSpec) { row() }
@@ -1808,7 +1858,7 @@ internal fun Tile(section: String, app: TvApp, ui: Ui, size: Modifier, big: Bool
             onClick = { launch(ctx, app) },
             onLongClick = { ui.onAppMenu(section, app) },
             modifier = Modifier.pointer(onLongClick = { ui.onAppMenu(section, app) }) { launch(ctx, app) }.then(ui.focusFor(section, app)).fillMaxWidth(if (!wide && inSlot) 0.72f else 1f).aspectRatio(if (wide) 16f / 9f else 1f)
-                .onFocusChanged { focused = it.isFocused; if (it.isFocused) ui.onFocusApp(app) }
+                .portraitTarget(ui.cfg).onFocusChanged { focused = it.isFocused; if (it.isFocused) ui.onFocusApp(app) }
                 .lift(ui, shape, focused),
             shape = ClickableSurfaceDefaults.shape(shape), scale = scale, glow = glow, border = border,
             colors = ClickableSurfaceDefaults.colors(containerColor = if (banner) TILE else Color.Transparent, focusedContainerColor = if (banner) TILE_FOCUSED else if (inverted) Color.White else if (solid) Color(ui.cfg.background) else Color.Transparent)
@@ -1859,9 +1909,10 @@ private fun WatchRow(home: Home, ui: Ui, w: Dp, rowSpec: BringIntoViewSpec, pad:
     var inside by remember { mutableStateOf(false) }
     val newest = home.watch.firstOrNull()?.key
     LaunchedEffect(newest) { if (!inside) state.scrollToItem(0) }
+    val roll = rememberRoll(state, home.watch.size)
     CompositionLocalProvider(LocalBringIntoViewSpec provides if (ui.cfg.pinFocus) PINNED else rowSpec) {
         LazyRow(Modifier.onFocusChanged { inside = it.hasFocus }, state = state, horizontalArrangement = Arrangement.spacedBy(GAP), contentPadding = pad) {
-            items(home.watch, key = { it.key }) { item -> WatchTile(item, home.app(item.pkg), ui, w) }
+            items(home.watch.size, key = { home.watch[it].key }) { i -> Box(roll.at(i)) { WatchTile(home.watch[i], home.app(home.watch[i].pkg), ui, w) } }
         }
     }
 }
@@ -1894,7 +1945,7 @@ internal fun WatchTile(item: WatchItem, app: TvApp?, ui: Ui, w: Dp) {
             onClick = go,
             onLongClick = { ui.onWatchMenu(item) },
             modifier = Modifier.pointer(onLongClick = { ui.onWatchMenu(item) }) { go() }.fillMaxWidth().aspectRatio(16f / 9f)
-                .onFocusChanged { focused = it.isFocused; if (it.isFocused) { app?.let(ui.onFocusApp); scope.launch { whole.bringIntoView() } } }
+                .portraitTarget(ui.cfg).onFocusChanged { focused = it.isFocused; if (it.isFocused) { app?.let(ui.onFocusApp); scope.launch { whole.bringIntoView() } } }
                 .lift(ui, shape, focused),
             shape = ClickableSurfaceDefaults.shape(shape), scale = scale, glow = glow, border = border,
             colors = ClickableSurfaceDefaults.colors(containerColor = TILE, focusedContainerColor = TILE_FOCUSED)

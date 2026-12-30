@@ -23,10 +23,10 @@ const URI = `content://${HOME_PKG}.config`
 const HEX = /^#[0-9A-Fa-f]{6}$/
 
 export const DEFAULTS: HomeConfig = {
-  layout: 'shelf', sections: ['nowplaying', 'dock', 'watchnext', 'rows', 'folders', 'grid'], top_space: 25, quick: ['inputs', 'wifi', 'settings'],
+  layout: 'shelf', sections: ['nowplaying', 'dock', 'watchnext', 'rows', 'folders', 'grid'], top_space: 25, quick: ['inputs', 'bluetooth', 'wifi', 'settings'],
   rows: [], folders: [], new_apps_to: '', dock_scale: 100, tile_scale: 100, buttons_on: false, buttons: [], stock_redirect: '', power_on_input: false, power_on_target: '', power_on_wait: 0,
-  accent: '#4CAF50', focus: 'lift', background: '#1C2A1F', wallpaper_dim: 35, snow: false,
-  edit_on_tv: false, idle_style: 'corner', font: 'default', bing_daily: false, bing_caption: true, theme_memory: true, lock_editor: false, update_check: true, keyboard_guard: true, number_keys: true, home_twice: true, limits: {}, shade_top: 60, shade_top_reach: 40, shade_bottom: 80, shade_bottom_reach: 65, wash: 50, wash_reach: 100,
+  accent: '#4CAF50', focus: 'lift', background: '#1C2A1F', wallpaper_dim: 35, snow: false, heroes: true, portrait: 'off',
+  edit_on_tv: false, idle_style: 'corner', font: 'default', bing_daily: false, bing_caption: true, theme_memory: true, lock_editor: false, update_check: false, keyboard_guard: true, number_keys: true, home_twice: true, limits: {}, shade_top: 60, shade_top_reach: 40, shade_bottom: 80, shade_bottom_reach: 65, wash: 50, wash_reach: 100,
   order: [], hidden: [], watch_skip: [], dock_size: 5, columns: 6, show_names: true, name_focus: false, follow_colour: false, pin_focus: false, focus_usual: false, tilt: false, glass_banners: false, card_icons: true, grid_blocks: GRID_DEFAULT, glass_backdrop: 'slate', glass_headline: true,
   icon_style: 'banner', tile_shape: 'wide', tile_glass: 10, dock_glass: 0, clock_glass: 0, clock_font: 'mono', intro: true, wallpaper_from: '',
   wifi_name: '', wifi_password: '', wifi_security: 'WPA', guest_apps: [],
@@ -36,8 +36,8 @@ export const DEFAULTS: HomeConfig = {
   clock: 'time_date', greeting: '', names: {}, idle_minutes: 0,
   weather_place: '', weather_lat: 0, weather_lon: 0, weather_unit: 'c', weather_hours: false, weather_days: false, memory: false,
   day_night: false, day_at: 7 * 60, night_at: 19 * 60, day_sun: false,
-  bedtime_on: false, bedtime_at: 23 * 60 + 30, bedtime_days: [1, 2, 3, 4, 5, 6, 7], input_tiles: false, screen_goal: 0, lock_screentime: false, st_bg: '', st_opacity: 55, st_text: '', st_bars: '',
-  visualiser: true, viz_style: 'bars', viz_bars: 32, viz_height: 12, viz_opacity: 85, viz_colour: 'accent', viz_peaks: true, viz_sensitivity: 100
+  bedtime_on: false, bedtime_at: 23 * 60 + 30, bedtime_days: [1, 2, 3, 4, 5, 6, 7], input_tiles: true, screen_goal: 0, lock_screentime: false, st_bg: '', st_opacity: 55, st_text: '', st_bars: '',
+  visualiser: false, viz_style: 'bars', viz_bars: 32, viz_height: 12, viz_opacity: 85, viz_colour: 'accent', viz_peaks: true, viz_sensitivity: 100
 }
 
 const CHOICES = {
@@ -56,7 +56,8 @@ const CHOICES = {
   idle_style: ['corner', 'center', 'photos'],
   wifi_security: ['WPA', 'WEP', 'nopass'],
   font: ['default', 'condensed', 'serif', 'casual'],
-  glass_backdrop: ['wallpaper', 'slate', 'sky']
+  glass_backdrop: ['wallpaper', 'slate', 'sky'],
+  portrait: ['off', 'spider']
 } as const
 
 const LISTS = {
@@ -75,14 +76,14 @@ const plain = (s: string, max: number): string => s.replace(/[\u0000-\u001f\u007
 
 const RANGES = {
   top_space: [0, 80], dock_scale: [60, 150], tile_scale: [60, 150],
-  wallpaper_dim: [0, 80], dock_size: [0, 8], columns: [3, 8], idle_minutes: [0, 60],
+  wallpaper_dim: [0, 80], dock_size: [0, 60], columns: [3, 8], idle_minutes: [0, 60],
   viz_bars: [8, 64], viz_height: [4, 40], viz_opacity: [20, 100], viz_sensitivity: [25, 300],
   fire_volume: [0, 100], fire_timer: [0, 240], slide_minutes: [0, 240], tile_glass: [0, 60], dock_glass: [0, 60], clock_glass: [0, 60],
   day_at: [0, 24 * 60 - 1], night_at: [0, 24 * 60 - 1], bedtime_at: [0, 24 * 60 - 1], screen_goal: [0, 12 * 60], st_opacity: [0, 100],
   shade_top: [0, 100], shade_top_reach: [0, 100], shade_bottom: [0, 100], shade_bottom_reach: [0, 100], wash: [0, 100], wash_reach: [10, 100]
 } as const
 
-const BOOLS = ['show_names', 'name_focus', 'follow_colour', 'pin_focus', 'focus_usual', 'tilt', 'glass_banners', 'card_icons', 'glass_headline', 'intro', 'lock_on', 'lock_system', 'fire_wall', 'fire_sound', 'fire_wall_sound', 'other_apps', 'live_tv', 'visualiser', 'viz_peaks', 'buttons_on', 'memory', 'day_night', 'day_sun', 'power_on_input', 'edit_on_tv', 'bing_daily', 'bing_caption', 'theme_memory', 'lock_editor', 'update_check', 'keyboard_guard', 'number_keys', 'home_twice', 'snow', 'weather_hours', 'weather_days', 'bedtime_on', 'input_tiles', 'lock_screentime'] as const
+const BOOLS = ['heroes', 'show_names', 'name_focus', 'follow_colour', 'pin_focus', 'focus_usual', 'tilt', 'glass_banners', 'card_icons', 'glass_headline', 'intro', 'lock_on', 'lock_system', 'fire_wall', 'fire_sound', 'fire_wall_sound', 'other_apps', 'live_tv', 'visualiser', 'viz_peaks', 'buttons_on', 'memory', 'day_night', 'day_sun', 'power_on_input', 'edit_on_tv', 'bing_daily', 'bing_caption', 'theme_memory', 'lock_editor', 'update_check', 'keyboard_guard', 'number_keys', 'home_twice', 'snow', 'weather_hours', 'weather_days', 'bedtime_on', 'input_tiles', 'lock_screentime'] as const
 const KEY_SERVICE = `${HOME_PKG}/${HOME_PKG}.KeyService`
 /** Lets the launcher see other apps' media sessions; on only while the Now playing section is. */
 const NOW_LISTENER = `${HOME_PKG}/${HOME_PKG}.NowPlayingListener`
@@ -347,6 +348,7 @@ export function parse(out: string): HomeConfig {
   const o = JSON.parse(m[1]) as Record<string, unknown>
   const cfg: HomeConfig = { ...DEFAULTS, ...clean(o, true) }
   cfg.has_wallpaper = o.has_wallpaper === true
+  cfg.has_portrait = o.has_portrait === true
   if (typeof o.configured === 'boolean') cfg.configured = o.configured
   if (typeof o.lock_pin_set === 'boolean') cfg.lock_pin_set = o.lock_pin_set
   if (typeof o.themes_on_tv === 'number') cfg.themes_on_tv = o.themes_on_tv
@@ -1002,7 +1004,7 @@ function keep(cfg: HomeConfig): HomeConfig {
   if (base && cfg.configured !== false) {
     try {
       mkdirSync(paths.homeBackups, { recursive: true, mode: 0o700 })
-      const { has_wallpaper: _w, quick_available: _q, configured: _c, tv_inputs: _i, ...settings } = cfg
+      const { has_wallpaper: _w, has_portrait: _p, quick_available: _q, configured: _c, tv_inputs: _i, ...settings } = cfg
       writeFileSync(base + '.json', JSON.stringify(settings, null, 2), { mode: 0o600 })
     } catch (e) {
       log('theme', 'info', `could not save the settings copy: ${(e as Error).message}`)
@@ -1124,6 +1126,15 @@ async function usageAccess(on: boolean): Promise<void> {
 /** Lets the launcher read other apps' entries in the TV's Watch Next list, for Continue watching. */
 async function watchNextAccess(task: string): Promise<void> {
   await T.sh(task, `pm grant ${HOME_PKG} android.permission.READ_TV_LISTINGS 2>/dev/null; echo listings-granted`).catch(() => '')
+}
+
+/**
+ * A picture the owner just picked: up it goes, and whatever covers the wallpaper (the moving figure, the
+ * video) goes off, or the picture would sit unseen behind it.
+ */
+export async function showWallpaper(jpegBase64: string | null, from = ''): Promise<HomeConfig> {
+  const cfg = await setWallpaper(jpegBase64, from)
+  return jpegBase64 !== null && (cfg.portrait !== 'off' || cfg.fire_wall) ? setConfig({ portrait: 'off', fire_wall: false }) : cfg
 }
 
 /** Uploads a JPEG in base64 pieces, then has the launcher check its MD5 and swap it in. */

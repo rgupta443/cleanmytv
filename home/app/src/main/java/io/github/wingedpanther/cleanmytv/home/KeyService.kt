@@ -85,6 +85,13 @@ class KeyService : AccessibilityService() {
         }
     }
 
+    private val homePress = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (LauncherRedirect.homePressed(ConfigStore.config.value.stockRedirect, i.getStringExtra("reason")))
+                cover(LauncherRedirect.HOME_PRESS_COVER_MS, evenOverHome = true)
+        }
+    }
+
     /** Power on's look at the screen, after the wait; it reads [front] when it runs. */
     private val wake = Runnable { PowerOn.awake(this, front) }
 
@@ -96,10 +103,17 @@ class KeyService : AccessibilityService() {
         ConfigStore.load(this)
         registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) })
         registerReceiver(volume, IntentFilter(VOLUME_CHANGED))
+        @Suppress("DEPRECATION") // Apps may no longer send it; listening still works.
+        val home = IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(homePress, home, Context.RECEIVER_EXPORTED)
+            else registerReceiver(homePress, home)
+        }.onFailure { Log.w(TAG, "home press: $it") }
         Keyboard.watch(this)
         PowerOn.started(this)
         // A cold start: the service comes up with the TV, and the input it was on may be due back.
         if (SystemClock.elapsedRealtime() < 5 * 60_000L) timer.postDelayed(wake, PowerOn.delayMs(ConfigStore.config.value) + PowerOn.SETTLE_MS)
+        if (SystemClock.elapsedRealtime() < 5 * 60_000L) startupLook(SystemClock.elapsedRealtime() + LauncherRedirect.STARTUP_FOR_MS)
         scope.launch {
             ConfigStore.config.map { needsKeys(it, false) to (it.stockRedirect == LauncherRedirect.AMAZON) }
                 .distinctUntilChanged().collect { updateServiceInfo() }
@@ -310,19 +324,34 @@ class KeyService : AccessibilityService() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (pkg == stock) {
             if (sendsBack(cls, homeActivities(pkg), activity)) {
+                // Seen by its window event after all: the retries below take it from here.
+                timer.removeCallbacks(startup)
                 cancelRedirect()
-                if (!onPurpose.isOn(now)) LauncherRedirect.scheduleRetries(redirect::postDelayed, { mayRedirect(pkg) }, ::bringHome)
+                if (!onPurpose.isOn(now)) {
+                    if (pkg == LauncherRedirect.GOOGLE_TV) cover()
+                    LauncherRedirect.scheduleRetries(redirect::postDelayed, { mayRedirect(pkg) }, ::bringHome)
+                } else uncover()
+                return
+            }
+            if (LauncherRedirect.wakesUp(cls)) {
+                // Its home screen comes next, and is sent back then; retries already waiting stay.
+                cover()
                 return
             }
             if (activity) {
+                timer.removeCallbacks(startup)
+                uncover()
                 cancelRedirect()
                 if (pkg == LauncherRedirect.GOOGLE_TV) onPurpose.opened(now)
             }
         } else if (pkg == LauncherRedirect.ASSISTANT) {
+            timer.removeCallbacks(startup)
+            uncover()
             cancelRedirect()
             if (stock.isNotEmpty()) onPurpose.assistantUp(now)
         } else {
             if (activity) onPurpose.otherApp()
+            if (activity && pkg != packageName) uncover()
             if (LauncherRedirect.cancels(activity, ownHome = pkg == packageName && cls == MainActivity::class.java.name)) cancelRedirect()
         }
         Lock.seen(pkg, lockScreen = event.className?.toString()?.endsWith("LockActivity") == true)
@@ -339,6 +368,64 @@ class KeyService : AccessibilityService() {
         runCatching { startActivity(LockActivity.intent(this, pkg, limit = true)) }.onFailure { Log.w(TAG, "limit $pkg: $it") }
     }
     private var limitCheck = Runnable {}
+
+    private var coverView: android.view.View? = null
+    private val dropCover = Runnable { uncover() }
+
+    /** Hides the stock home screen until Home is in front. It takes no focus, so every button still works. */
+    private fun cover(ms: Long = LauncherRedirect.coverMs(SystemClock.elapsedRealtime()), evenOverHome: Boolean = false) {
+        if (coverView != null) {
+            if (MainActivity.focused && !evenOverHome) return // Home is up, and the cover is on its way out.
+            // Already up from the Home press: it now lasts until Home is in front.
+            timer.removeCallbacks(dropCover)
+            timer.postDelayed(dropCover, ms)
+            return
+        }
+        if (MainActivity.focused && !evenOverHome) return
+        val wm = getSystemService(android.view.WindowManager::class.java) ?: return
+        val view = android.view.View(this).apply { setBackgroundColor(0xFF0A0B0F.toInt()) }
+        val lp = android.view.WindowManager.LayoutParams(
+            android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT,
+            android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            android.graphics.PixelFormat.OPAQUE
+        )
+        runCatching { wm.addView(view, lp); coverView = view }.onFailure { Log.w(TAG, "cover: $it"); return }
+        timer.removeCallbacks(dropCover)
+        timer.postDelayed(dropCover, ms)
+        Log.i(TAG, "cover on")
+    }
+
+    /** Home has the buttons: the cover goes once the stock launcher has faded out behind it. */
+    fun homeUp() {
+        if (coverView == null) return
+        timer.removeCallbacks(dropCover)
+        timer.postDelayed(dropCover, LauncherRedirect.FADE_MS)
+    }
+
+    /** Another app is in front, or the wait is over. */
+    fun uncover() {
+        timer.removeCallbacks(dropCover)
+        val v = coverView ?: return
+        coverView = null
+        runCatching { getSystemService(android.view.WindowManager::class.java)?.removeView(v) }
+        Log.i(TAG, "cover off")
+    }
+
+    private var startup = Runnable {}
+
+    /** The stock launcher may have come up before this service did ([LauncherRedirect.atStartup]). Amazon's has its own check. */
+    private fun startupLook(until: Long) {
+        val stock = ConfigStore.config.value.stockRedirect
+        if (stock.isEmpty() || stock == LauncherRedirect.AMAZON) return
+        val active = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        val next = LauncherRedirect.atStartup(stock, packageName, active)
+        if (next == LauncherRedirect.Startup.SEND_BACK) { Log.i(TAG, "startup: $stock is in front, Home back"); cover(); bringHome() }
+        if (next == LauncherRedirect.Startup.DONE || SystemClock.elapsedRealtime() >= until) return
+        startup = Runnable { startupLook(until) }
+        timer.postDelayed(startup, LauncherRedirect.STARTUP_EVERY_MS)
+    }
 
     private var amazonHomeWindow = false
     private val onPurpose = LauncherRedirect.OnPurpose()
@@ -397,12 +484,14 @@ class KeyService : AccessibilityService() {
 
     override fun onDestroy() {
         hideNote()
+        uncover()
         cancelRedirect()
         timer.removeCallbacksAndMessages(null)
         scope.cancel()
         if (running === this) running = null
         runCatching { unregisterReceiver(screen) }
         runCatching { unregisterReceiver(volume) }
+        runCatching { unregisterReceiver(homePress) }
         super.onDestroy()
     }
 

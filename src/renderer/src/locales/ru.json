@@ -847,6 +847,8 @@
   "Sleep timer": "Таймер сна",
   "Sleep timer: 15, 30, 60, 90, 120 min, off": "Таймер сна: 15, 30, 60, 90, 120 мин, выкл.",
   "Slideshow": "Слайд-шоу",
+  "Superheroes": "Супергерои",
+  "Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead.": "Герои летают над ночным городом позади приложений. С обоями вместо них плывут тлеющие искры.",
   "Snow": "Снег",
   "Some TVs switch to \"Use the keyboard on your mobile device\" after a restart or standby. Home puts your keyboard back straight away. Turn it off if you type from the Google TV app on your phone right after turning the TV on.": "Некоторые телевизоры после перезапуска или сна переключаются на «Использовать клавиатуру на мобильном устройстве». CleanMyTV Home сразу возвращает вашу клавиатуру. Выключите, если сразу после включения телевизора вводите текст из приложения Google TV на телефоне.",
   "Something at {host} turns every connection away, even the TV's Cast service, so another device may have the same address. Check the IP address on the TV's network screen, or give the TV a fixed IP in its network settings.": "По адресу {host} что-то отклоняет все подключения, даже службу Cast телевизора, — возможно, у другого устройства тот же адрес. Проверьте IP-адрес на экране сети телевизора или задайте телевизору постоянный IP в настройках сети.",
@@ -1654,5 +1656,12 @@
   "the {buttons} buttons on the remote": "кнопки {buttons} на пульте",
   "On this TV, only Google TV's launcher hears these remote buttons: {buttons}. CleanMyTV switches it off while Home is in charge, so they do nothing. Keeping Google TV's launcher on should bring them back.": "На этом телевизоре эти кнопки пульта получает только лаунчер Google TV: {buttons}. CleanMyTV отключает его, пока главным экраном управляет Home, поэтому они ничего не делают. Если оставить лаунчер Google TV включённым, они должны заработать.",
   "On this TV, only {pkg} hears these remote buttons: {buttons}. It's switched off, so they do nothing. Turn it back on in Clean up, under Already off.": "На этом телевизоре эти кнопки пульта получает только {pkg}: {buttons}. Это приложение отключено, поэтому они ничего не делают. Включите его снова в разделе Очистка, во вкладке Уже отключены.",
-  "On this TV, only {pkg} hears these remote buttons: {buttons}. CleanMyTV switches it off when Home takes over, so they stop working then.": "На этом телевизоре эти кнопки пульта получает только {pkg}: {buttons}. CleanMyTV отключает это приложение, когда Home становится главным экраном, и тогда они перестают работать."
+  "On this TV, only {pkg} hears these remote buttons: {buttons}. CleanMyTV switches it off when Home takes over, so they stop working then.": "На этом телевизоре эти кнопки пульта получает только {pkg}: {buttons}. CleanMyTV отключает это приложение, когда Home становится главным экраном, и тогда они перестают работать.",
+  "Moving Spider-Man": "Движущийся Человек-паук",
+  "His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off.": "Его голова следит за выбранным приложением. Пока он включён, он закрывает обои; новая картинка его выключает.",
+  "Moving Spider-Man is showing.": "Показан движущийся Человек-паук.",
+  "A video is playing as the background.": "Фоном идёт видео.",
+  "Your picture is on the TV.": "Ваша картинка на телевизоре.",
+  "Drop a picture here": "Перетащите картинку сюда",
+  "It is cropped to fill the screen and becomes the background straight away.": "Она обрезается под экран и сразу становится фоном."
 }

@@ -276,6 +276,19 @@ describe('CleanMyTV Home', () => {
     expect((await H.setWallpaper(null)).has_wallpaper).toBe(false)
   })
 
+  it('shows a picked picture instead of leaving it behind the moving figure or a video', async () => {
+    const jpeg = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), randomBytes(20 * 1024)]).toString('base64')
+    await H.setConfig({ portrait: 'spider', fire_wall: true })
+    // Putting a saved copy back is not a pick: it changes nothing else.
+    expect(await H.setWallpaper(jpeg)).toMatchObject({ has_wallpaper: true, portrait: 'spider', fire_wall: true })
+    expect(await H.showWallpaper(jpeg)).toMatchObject({ has_wallpaper: true, portrait: 'off', fire_wall: false })
+    // Taking the wallpaper away leaves the figure alone.
+    await H.setConfig({ portrait: 'spider' })
+    expect(await H.showWallpaper(null)).toMatchObject({ has_wallpaper: false, portrait: 'spider' })
+    await expect(H.setConfig({ portrait: 'iron' as never })).rejects.toThrow(/portrait/)
+    await H.setConfig({ portrait: 'off' })
+  })
+
   describe('when the TV kills Home in the middle of an upload (#121)', () => {
     const FIRE = Buffer.from('fireplace.mp4').toString('base64')
     const video = randomBytes(300 * 1024)

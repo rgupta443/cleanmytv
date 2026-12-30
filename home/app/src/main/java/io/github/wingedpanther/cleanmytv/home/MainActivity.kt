@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        focused = false
         unregisterReceiver(packages)
         unregisterReceiver(asleep)
         super.onDestroy()
@@ -102,6 +103,13 @@ class MainActivity : ComponentActivity() {
         Keyboard.check(this)
         visualiser.inFront = true
         if (ConfigStore.config.value.visualiser) visualiser.start(this)
+    }
+
+    // Focus comes only once the screen is really showing, later than onResume just after a restart.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        focused = hasFocus
+        if (hasFocus) KeyService.running?.homeUp()
     }
 
     // The music bars let go before the next app starts, not after it has drawn (#140).
@@ -153,6 +161,10 @@ class MainActivity : ComponentActivity() {
     private var inFront = false
 
     companion object {
+        /** Home's window has the buttons: it is on screen, not just started. */
+        @Volatile var focused = false
+            private set
+
         const val OPEN = "open"
         /** What [open] says for Home pressed twice. */
         const val LAST = "last"

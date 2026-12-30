@@ -142,7 +142,7 @@ export function HomeLauncher({ markDone, refreshTvs, status, homeSeen, openTab }
     }
   }
 
-  async function wallpaper(label: string, get: () => Promise<string | null>): Promise<void> {
+  async function wallpaper(label: string, get: () => Promise<string | null>): Promise<boolean> {
     setBusy(label)
     setResult(null)
     try {
@@ -150,8 +150,10 @@ export function HomeLauncher({ markDone, refreshTvs, status, homeSeen, openTab }
       setCfg(await window.cytv.setHomeWallpaper(jpeg))
       setThemeUsed(null)
       markDone('home')
+      return true
     } catch (e) {
       setResult({ ok: false, summary: errorText(e), warnings: [] })
+      return false
     } finally {
       setBusy(null)
     }
@@ -1385,11 +1387,90 @@ function ThemesCard({ themes, busy, cfg, set }: { themes: ThemeActions; busy: bo
   )
 }
 
-function LookTab(props: { cfg: HomeConfig; set: SetFn; busy: boolean; wallpaper: (label: string, get: () => Promise<string | null>) => Promise<void>; themes: ThemeActions }): ReactNode {
-  const { cfg, set, busy, wallpaper, themes } = props
+type SendWallpaper = (label: string, get: () => Promise<string | null>) => Promise<boolean>
+
+/** One picture from this computer becomes the TV's background: drop it or choose it, and it goes up. */
+function WallpaperCard({ cfg, set, busy, wallpaper }: { cfg: HomeConfig; set: SetFn; busy: boolean; wallpaper: SendWallpaper }): ReactNode {
   const file = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  /** The picture sent last from here, as it was cropped for the TV. */
+  const [sent, setSent] = useState<string | null>(null)
+  const figure = !!cfg.has_portrait && cfg.portrait !== 'off'
+  const video = cfg.fire_wall && !!cfg.fire_on_tv
+
+  async function send(f: File | undefined): Promise<void> {
+    if (!f || busy) return
+    let preview: string | null = null
+    const ok = await wallpaper(t('Preparing and sending the picture'), async () => {
+      const picture = await prepareWallpaper(f, 'wallpaper.jpg')
+      preview = picture.dataUrl
+      return picture.base64
+    })
+    if (ok) setSent(preview)
+  }
+  const other = (label: string, get: () => Promise<string | null>): void => { void wallpaper(label, get).then((ok) => { if (ok) setSent(null) }) }
+
+  return (
+    <div className="card">
+      <h2>{t('Wallpaper')}</h2>
+      <p className="muted" role="status">
+        {figure ? t('Moving Spider-Man is showing.')
+          : video ? t('A video is playing as the background.')
+            : sent ? t('Your picture is on the TV.')
+              : cfg.has_wallpaper ? t('A wallpaper is set.') : t('No wallpaper: the background colour shows.')}
+      </p>
+      <div
+        className={`drop-zone${over ? ' over' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); if (!busy) setOver(true) }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); void send(e.dataTransfer.files[0]) }}
+      >
+        <input
+          ref={file}
+          type="file"
+          accept="image/*,.heic,.heif"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            void send(f)
+          }}
+        />
+        {sent && !figure && !video && <img src={sent} alt={t('Your picture is on the TV.')} className="wallpaper-sent" />}
+        <p className="drop-title">{t('Drop a picture here')}</p>
+        <button className="btn primary" disabled={busy} onClick={() => file.current?.click()}>{t('Choose a picture…')}</button>
+        <p className="small muted" style={{ margin: '12px 0 0' }}>{t('It is cropped to fill the screen and becomes the background straight away.')}</p>
+      </div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button className="btn" disabled={busy} onClick={() => other(t("Fetching today's Bing picture"), async () => (await fetchBingDaily()).base64)}>
+          {t('Bing picture of the day')}
+        </button>
+        {cfg.has_wallpaper && (
+          <button className="btn ghost" disabled={busy} onClick={() => other(t('Removing the wallpaper'), async () => null)}>
+            {t('Remove')}
+          </button>
+        )}
+      </div>
+      {cfg.has_portrait && (
+        <Toggle label={t('Moving Spider-Man')} hint={t("His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off.")} checked={figure} onChange={(v) => set({ portrait: v ? 'spider' : 'off' })} />
+      )}
+      <Slider label={t('Darken the wallpaper')} hint={t('Keeps names and the clock readable on bright pictures.')} value={cfg.wallpaper_dim} min={0} max={80} unit="%" onChange={(v) => set({ wallpaper_dim: v }, 300)} />
+      <Toggle label={t('Bing every day')} hint={t("Bing's new picture becomes the wallpaper each day, while Home is on screen. Picking another wallpaper doesn't stop it; this switch does.")} checked={cfg.bing_daily} onChange={(v) => set({ bing_daily: v })} />
+      <Toggle label={t('Show where it was taken')} hint={t("A small line in the bottom corner of Home says where Bing's picture was taken. For pictures the TV fetches: Bing every day, or the button in the TV's own editor.")} checked={cfg.bing_caption} onChange={(v) => set({ bing_caption: v })} />
+      <Toggle label={t('Superheroes')} hint={t('Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead.')} checked={cfg.heroes} onChange={(v) => set({ heroes: v })} />
+      <Toggle label={t('Snow')} hint={t("Gentle snow over the wallpaper, behind the apps. It holds still while an app is open or the TV's animations are off. The Christmas theme turns it on.")} checked={cfg.snow} onChange={(v) => set({ snow: v })} />
+      <Shading cfg={cfg} set={set} />
+      <Toggle label={t('Sunrise when it changes')} hint={t("A new wallpaper starts dim and the light comes in from the top. Off when the TV's animations are off.")} checked={cfg.intro} onChange={(v) => set({ intro: v })} />
+      <Colour label={t('Background colour')} hint={t("Behind everything when there's no wallpaper. Keep it dark: text is white.")} value={cfg.background} onChange={(c, w) => set({ background: c }, w)} />
+    </div>
+  )
+}
+
+function LookTab(props: { cfg: HomeConfig; set: SetFn; busy: boolean; wallpaper: SendWallpaper; themes: ThemeActions }): ReactNode {
+  const { cfg, set, busy, wallpaper, themes } = props
   return (
     <>
+      <WallpaperCard cfg={cfg} set={set} busy={busy} wallpaper={wallpaper} />
       <ThemesCard themes={themes} busy={busy} cfg={cfg} set={set} />
       <div className="card">
         <h2>{t('Accent colour')}</h2>
@@ -1465,42 +1546,6 @@ function LookTab(props: { cfg: HomeConfig; set: SetFn; busy: boolean; wallpaper:
         {cfg.icon_style === 'mono' && (
           <Slider label={t('Glass')} hint={t('How much the tile behind each logo shows. Lower lets more of the wallpaper through.')} value={cfg.tile_glass} min={0} max={60} unit="%" onChange={(v) => set({ tile_glass: v }, 250)} />
         )}
-      </div>
-
-      <div className="card">
-        <h2>{t('Wallpaper')}</h2>
-        <p className="muted">{cfg.has_wallpaper ? t('A wallpaper is set.') : t('No wallpaper: the background colour shows.')}</p>
-        <input
-          ref={file}
-          type="file"
-          accept="image/*,.heic,.heif"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) wallpaper(t('Preparing and sending the picture'), async () => (await prepareWallpaper(f, 'wallpaper.jpg')).base64)
-          }}
-        />
-        <div className="row" style={{ marginBottom: 12 }}>
-          <button className="btn" disabled={busy} onClick={() => file.current?.click()}>
-            {t('Choose a picture…')}
-          </button>
-          <button className="btn" disabled={busy} onClick={() => wallpaper(t("Fetching today's Bing picture"), async () => (await fetchBingDaily()).base64)}>
-            {t('Bing picture of the day')}
-          </button>
-          {cfg.has_wallpaper && (
-            <button className="btn ghost" disabled={busy} onClick={() => wallpaper(t('Removing the wallpaper'), async () => null)}>
-              {t('Remove')}
-            </button>
-          )}
-        </div>
-        <Slider label={t('Darken the wallpaper')} hint={t('Keeps names and the clock readable on bright pictures.')} value={cfg.wallpaper_dim} min={0} max={80} unit="%" onChange={(v) => set({ wallpaper_dim: v }, 300)} />
-        <Toggle label={t('Bing every day')} hint={t("Bing's new picture becomes the wallpaper each day, while Home is on screen. Picking another wallpaper doesn't stop it; this switch does.")} checked={cfg.bing_daily} onChange={(v) => set({ bing_daily: v })} />
-        <Toggle label={t('Show where it was taken')} hint={t("A small line in the bottom corner of Home says where Bing's picture was taken. For pictures the TV fetches: Bing every day, or the button in the TV's own editor.")} checked={cfg.bing_caption} onChange={(v) => set({ bing_caption: v })} />
-        <Toggle label={t('Snow')} hint={t("Gentle snow over the wallpaper, behind the apps. It holds still while an app is open or the TV's animations are off. The Christmas theme turns it on.")} checked={cfg.snow} onChange={(v) => set({ snow: v })} />
-        <Shading cfg={cfg} set={set} />
-        <Toggle label={t('Sunrise when it changes')} hint={t("A new wallpaper starts dim and the light comes in from the top. Off when the TV's animations are off.")} checked={cfg.intro} onChange={(v) => set({ intro: v })} />
-        <Colour label={t('Background colour')} hint={t("Behind everything when there's no wallpaper. Keep it dark: text is white.")} value={cfg.background} onChange={(c, w) => set({ background: c }, w)} />
       </div>
     </>
   )

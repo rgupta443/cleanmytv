@@ -108,7 +108,7 @@ object PhoneUpload {
                 BitmapFactory.decodeFile(f.path, bounds)
                 if (bounds.outWidth <= 0) { f.delete(); return reply("415 Not a picture", "text/plain", tr("That isn't a picture the TV can show.")) }
                 val said = if (path.endsWith("wallpaper")) {
-                    Wallpapers.use(ctx, f); tr("It's on the TV as the wallpaper.")
+                    Wallpapers.use(ctx, f); Wallpapers.show(ctx); tr("It's on the TV as the wallpaper.")
                 } else if (Slides.add(ctx, f)) {
                     val added = tr("Added to the slideshow: {n} of {max}.", "n" to Slides.count(ctx), "max" to Slides.MAX)
                     // A slideshow that never changes looked broken (S25): the first photo sets it going.

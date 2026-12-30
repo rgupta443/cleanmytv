@@ -179,6 +179,7 @@ class ConfigProvider : ContentProvider() {
         }
         val config = ConfigStore.config.value.toJson()
             .put("has_wallpaper", ConfigStore.wallpaper(ctx).exists())
+            .put("has_portrait", hasPortraits(ctx))
             .put("configured", ConfigStore.configured(ctx))
             .put("quick_available", org.json.JSONArray(availableQuick(ctx)))
             .put("tv_inputs", org.json.JSONArray(PowerOn.choices(ctx).map { (id, name) -> JSONObject().put("id", id).put("name", name) }))

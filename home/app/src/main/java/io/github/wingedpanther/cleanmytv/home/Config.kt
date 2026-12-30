@@ -42,7 +42,7 @@ data class HomeConfig(
     val layout: String = "shelf", // shelf, split, rail
     val sections: List<String> = DEFAULT_SECTIONS, // top to bottom; absent = hidden
     val topSpace: Int = 25, // percent of the screen left open above the apps (shelf)
-    val quick: List<String> = listOf("inputs", "wifi", "settings"), // quick-settings icons and "app:<package>" shortcuts, in order
+    val quick: List<String> = listOf("inputs", "bluetooth", "wifi", "settings"), // quick-settings icons and "app:<package>" shortcuts, in order
     val rows: List<Group> = emptyList(),
     val folders: List<Group> = emptyList(),
     // Where newly installed apps go (NewApps): "" nowhere, "dock" the dock for a day, else the end of the row with that name
@@ -67,6 +67,8 @@ data class HomeConfig(
     val background: Long = 0xFF1C2A1F,
     val wallpaperDim: Int = 35, // percent of black over the wallpaper
     val snow: Boolean = false, // snow falling over the wallpaper, behind the apps; the Christmas theme turns it on
+    val portrait: String = "off", // "spider": a figure whose head follows the app in focus, in place of the wallpaper
+    val heroes: Boolean = true, // superheroes flying behind the apps, over a night city when there is no wallpaper
     // Shading over the wallpaper, each a strength and how far it reaches, in percent of the screen's height
     val shadeTop: Int = 60, // behind the top bar (Shelf layout)
     val shadeTopReach: Int = 40,
@@ -138,7 +140,7 @@ data class HomeConfig(
     val bingDaily: Boolean = false, // Bing's picture of the day becomes the wallpaper each day
     val bingCaption: Boolean = true, // where Bing's picture was taken, small in a bottom corner of Home
     val themeMemory: Boolean = true, // each theme keeps the look changes made while it's on
-    val updateCheck: Boolean = true, // look for a newer Home on the release page once a day
+    val updateCheck: Boolean = false, // look for a newer Home on this fork's release page once a day
     val keyboardGuard: Boolean = true, // put the owner's keyboard back when the TV switches it at a restart or wake (#98)
     val backScreensaver: Boolean = false, // Back on Home starts the screensaver, as on Google TV's home
     val numberKeys: Boolean = true, // 1 to 9 on the remote open the dock's apps on Home
@@ -161,7 +163,7 @@ data class HomeConfig(
     val bedtimeOn: Boolean = false,
     val bedtimeAt: Int = 23 * 60 + 30,
     val bedtimeDays: List<Int> = (1..7).toList(),
-    val inputTiles: Boolean = false, // HDMI and the other inputs as tiles, to put in the dock or a row like apps
+    val inputTiles: Boolean = true, // HDMI and the other inputs as tiles, to put in the dock or a row like apps
     // Screen time: a note over whatever is on once the TV has been on this many minutes in a day (0: no goal),
     // and the dashboard asking for the PIN while App lock is on
     val screenGoal: Int = 0,
@@ -177,7 +179,7 @@ data class HomeConfig(
     val switchedOff: List<String> = emptyList(),
     val cameBackSeen: List<String> = emptyList(),
     // Music bars
-    val visualiser: Boolean = true,
+    val visualiser: Boolean = false, // off: it listens to the TV's sound output
     val vizStyle: String = "bars", // bars, mirror, wave
     val vizBars: Int = 32,
     val vizHeight: Int = 12, // percent of the screen height
@@ -210,6 +212,8 @@ data class HomeConfig(
         .put("background", hex(background))
         .put("wallpaper_dim", wallpaperDim)
         .put("snow", snow)
+        .put("portrait", portrait)
+        .put("heroes", heroes)
         .put("shade_top", shadeTop)
         .put("shade_top_reach", shadeTopReach)
         .put("shade_bottom", shadeBottom)
@@ -415,6 +419,8 @@ data class HomeConfig(
                 background = colour("background", base.background),
                 wallpaperDim = int("wallpaper_dim", base.wallpaperDim, 0, 80),
                 snow = bool("snow", base.snow),
+                portrait = choice("portrait", base.portrait, setOf("off", "spider")),
+                heroes = bool("heroes", base.heroes),
                 shadeTop = int("shade_top", base.shadeTop, 0, 100),
                 shadeTopReach = int("shade_top_reach", base.shadeTopReach, 0, 100),
                 shadeBottom = int("shade_bottom", base.shadeBottom, 0, 100),
@@ -424,7 +430,7 @@ data class HomeConfig(
                 order = pkgs("order") ?: base.order,
                 hidden = pkgs("hidden")?.toSet() ?: base.hidden,
                 watchSkip = pkgs("watch_skip")?.toSet() ?: base.watchSkip,
-                dockSize = int("dock_size", base.dockSize, 0, 8),
+                dockSize = int("dock_size", base.dockSize, 0, 60),
                 columns = int("columns", base.columns, 3, 8),
                 showNames = bool("show_names", base.showNames),
                 nameFocus = bool("name_focus", base.nameFocus),

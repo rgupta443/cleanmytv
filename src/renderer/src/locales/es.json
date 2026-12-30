@@ -847,6 +847,8 @@
   "Sleep timer": "Temporizador de apagado",
   "Sleep timer: 15, 30, 60, 90, 120 min, off": "Temporizador de apagado: 15, 30, 60, 90, 120 min, desactivado",
   "Slideshow": "Presentación",
+  "Superheroes": "Superhéroes",
+  "Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead.": "Los héroes vuelan sobre una ciudad nocturna detrás de las aplicaciones. Con un fondo de pantalla, flotan brasas brillantes sobre él.",
   "Snow": "Nieve",
   "Some TVs switch to \"Use the keyboard on your mobile device\" after a restart or standby. Home puts your keyboard back straight away. Turn it off if you type from the Google TV app on your phone right after turning the TV on.": "Algunos televisores cambian automáticamente a «Usar el teclado del dispositivo móvil» tras reiniciarse o salir del modo de espera. Inicio restaurará inmediatamente tu teclado habitual. Desactiva esta opción si escribes desde la aplicación Google TV del móvil justo después de encender el TV.",
   "Something at {host} turns every connection away, even the TV's Cast service, so another device may have the same address. Check the IP address on the TV's network screen, or give the TV a fixed IP in its network settings.": "Algo en {host} está rechazando todas las conexiones, incluso el servicio Cast del TV, lo que indica que otro dispositivo podría estar utilizando la misma dirección. Comprueba la dirección IP en la pantalla de red del televisor o asígnale una IP fija desde los ajustes de red.",
@@ -1654,5 +1656,12 @@
   "the {buttons} buttons on the remote": "los botones {buttons} del mando",
   "On this TV, only Google TV's launcher hears these remote buttons: {buttons}. CleanMyTV switches it off while Home is in charge, so they do nothing. Keeping Google TV's launcher on should bring them back.": "En esta TV, solo el lanzador de Google TV recibe estos botones del mando: {buttons}. CleanMyTV lo desactiva mientras Home está al mando, así que no hacen nada. Si mantienes activado el lanzador de Google TV, deberían volver a funcionar.",
   "On this TV, only {pkg} hears these remote buttons: {buttons}. It's switched off, so they do nothing. Turn it back on in Clean up, under Already off.": "En esta TV, solo {pkg} recibe estos botones del mando: {buttons}. Está desactivada, así que no hacen nada. Vuelve a activarla en Limpieza, en Ya desactivados.",
-  "On this TV, only {pkg} hears these remote buttons: {buttons}. CleanMyTV switches it off when Home takes over, so they stop working then.": "En esta TV, solo {pkg} recibe estos botones del mando: {buttons}. CleanMyTV la desactiva cuando Home toma el control, y entonces dejan de funcionar."
+  "On this TV, only {pkg} hears these remote buttons: {buttons}. CleanMyTV switches it off when Home takes over, so they stop working then.": "En esta TV, solo {pkg} recibe estos botones del mando: {buttons}. CleanMyTV la desactiva cuando Home toma el control, y entonces dejan de funcionar.",
+  "Moving Spider-Man": "Spider-Man en movimiento",
+  "His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off.": "Su cabeza sigue la aplicación en la que estás. Tapa el fondo mientras esté activado; una imagen nueva lo desactiva.",
+  "Moving Spider-Man is showing.": "Se muestra Spider-Man en movimiento.",
+  "A video is playing as the background.": "Se reproduce un vídeo como fondo.",
+  "Your picture is on the TV.": "Tu imagen está en el televisor.",
+  "Drop a picture here": "Suelta una imagen aquí",
+  "It is cropped to fill the screen and becomes the background straight away.": "Se recorta para llenar la pantalla y pasa a ser el fondo al momento."
 }

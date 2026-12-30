@@ -36,6 +36,36 @@ class LauncherRedirectTest {
         assertFalse(LauncherRedirect.mayReturn(amazon, null, false))
     }
 
+    @Test fun `at a restart only the stock launcher is sent back`() {
+        val google = LauncherRedirect.GOOGLE_TV
+        val own = "io.github.wingedpanther.cleanmytv.home"
+        assertEquals(LauncherRedirect.Startup.WAIT, LauncherRedirect.atStartup(google, own, null))
+        assertEquals(LauncherRedirect.Startup.WAIT, LauncherRedirect.atStartup(google, own, "com.netflix.ninja"))
+        assertEquals(LauncherRedirect.Startup.SEND_BACK, LauncherRedirect.atStartup(google, own, google))
+        assertEquals(LauncherRedirect.Startup.DONE, LauncherRedirect.atStartup(google, own, own))
+    }
+
+    @Test fun `the cover lasts longer just after a restart, and always ends`() {
+        assertEquals(20_000L, LauncherRedirect.coverMs(24_000L))
+        assertEquals(6_000L, LauncherRedirect.coverMs(3_600_000L))
+    }
+
+    @Test fun `Google's own screen at wake is not someone opening its launcher`() {
+        val google = LauncherRedirect.GOOGLE_TV
+        assertTrue(LauncherRedirect.wakesUp("$google.coreservices.bootmode.DispatchActivity"))
+        assertFalse(LauncherRedirect.wakesUp("$google.home.HomeActivity"))
+        assertFalse(LauncherRedirect.wakesUp("$google.profile.core.AccountVerificationActivity"))
+        assertFalse(LauncherRedirect.wakesUp(null))
+    }
+
+    @Test fun `only the Home button with Google TV's launcher on puts the cover up early`() {
+        assertTrue(LauncherRedirect.homePressed(LauncherRedirect.GOOGLE_TV, "homekey"))
+        assertFalse(LauncherRedirect.homePressed(LauncherRedirect.GOOGLE_TV, "recentapps"))
+        assertFalse(LauncherRedirect.homePressed(LauncherRedirect.GOOGLE_TV, null))
+        assertFalse(LauncherRedirect.homePressed("", "homekey"))
+        assertFalse(LauncherRedirect.homePressed(LauncherRedirect.AMAZON, "homekey"))
+    }
+
     @Test fun `hidden settings controls do not block Amazon home`() {
         assertTrue(LauncherRedirect.mayReturn(LauncherRedirect.AMAZON, LauncherRedirect.AMAZON, false))
     }

@@ -40,8 +40,6 @@ import type { CheckItem, ConnStatus, CytvApi, KnownTv } from '@shared/api'
 let win: BrowserWindow | null = null
 /** The new version's installer once it is downloaded and checked. */
 let updateFile: string | null = null
-/** The first update check of each launch asks GitHub, whatever the cache says. */
-let askedGitHub = false
 
 interface Settings {
   lastHost?: string
@@ -181,9 +179,10 @@ const handlers: Omit<Handlers, 'onLog' | 'onProgress' | 'onStatus'> = {
   bootCheck: () => bootCheck(),
   stopJob: async (job) => stops.stop(String(job)),
   checkUpdate: async (force) => {
+    // This fork is built by hand: it looks for a release only when asked, and only on its own page.
+    if (force !== true) return { current: app.getVersion(), available: false, canInstall: false }
     const s = readSettings()
-    const { info, cache } = await checkUpdate(app.getVersion(), s.update ?? {}, Date.now(), fetch, force === true || !askedGitHub)
-    askedGitHub = true
+    const { info, cache } = await checkUpdate(app.getVersion(), s.update ?? {}, Date.now(), fetch, true)
     if (cache !== s.update) writeSettings({ ...readSettings(), update: cache })
     return { ...info, canInstall: app.isPackaged && !!updater.assetName(info.latest ?? '', process.platform, process.arch) }
   },
@@ -325,7 +324,7 @@ const handlers: Omit<Handlers, 'onLog' | 'onProgress' | 'onStatus'> = {
   saveHomeLook: (slot) => home.saveLook(slot),
   saveThemeOnTv: (name) => home.saveThemeOnTv(String(name ?? '')),
   setHomeConfig: (change) => home.setConfig(change ?? {}),
-  setHomeWallpaper: (jpeg) => home.setWallpaper(jpeg),
+  setHomeWallpaper: (jpeg) => home.showWallpaper(jpeg),
   pictureToJpeg: (bytes) => toJpeg(bytes),
   applyHomeTheme: (theme) => themes.apply(theme),
   themeBackup: () => themes.backup(),

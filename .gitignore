@@ -14,3 +14,6 @@ resources/upstream/
 *.key
 adbkey
 adbkey.pub
+
+# Personal launcher portraits rendered from local models
+/home/app/src/main/assets/portraits/

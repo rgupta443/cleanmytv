@@ -12,8 +12,49 @@ internal object LauncherRedirect {
         }
     }
 
+    /** What to do about the window in front while the TV starts. */
+    enum class Startup { WAIT, SEND_BACK, DONE }
+
+    /**
+     * At a restart the stock launcher is often up before the service, so its window event is never seen and
+     * its home screen stayed until something else opened. The service looks at the window itself instead:
+     * nothing readable yet, or the TV's own start screen, waits; Home in front ends it.
+     */
+    fun atStartup(stock: String, own: String, active: String?): Startup = when (active) {
+        stock -> Startup.SEND_BACK
+        own -> Startup.DONE
+        else -> Startup.WAIT
+    }
+    /**
+     * How long a plain cover may hide the stock home screen while ours is on its way. Android can take several
+     * seconds to change screens just after a restart; the cover goes as soon as Home is really in front, and
+     * after this whatever happened, so it can't get stuck.
+     */
+    fun coverMs(sinceBootMs: Long): Long = if (sinceBootMs < 2 * 60_000L) 20_000L else 6_000L
+
+    /**
+     * Android says the Home button was pressed before it opens the stock launcher, so the cover can be up first.
+     * Short: the launcher's own window event makes it last, and without one nothing needs hiding.
+     */
+    const val HOME_PRESS_COVER_MS = 1_500L
+    fun homePressed(stock: String, reason: String?): Boolean = stock == GOOGLE_TV && reason == "homekey"
+
+    /** Android still fades the stock launcher out for a moment after Home has the buttons. */
+    const val FADE_MS = 450L
+
+    /** How often the service looks at a restart, and for how long. */
+    const val STARTUP_EVERY_MS = 400L
+    const val STARTUP_FOR_MS = 45_000L
+
     /** Google TV's launcher, which also shows voice search results in its home screen. */
     const val GOOGLE_TV = "com.google.android.apps.tv.launcherx"
+    /**
+     * Google TV's launcher opens this for a moment by itself when the TV wakes after a long sleep, then its home
+     * screen. Nobody asked for either, so it must not count as [OnPurpose]: Google's home screen then stayed
+     * in front until a button was pressed (BRAVIA 5).
+     */
+    fun wakesUp(cls: String?): Boolean = cls == "$GOOGLE_TV.coreservices.bootmode.DispatchActivity"
+
     /** Google's Assistant: it hands voice search results to Google TV's launcher, or opens the app asked for. */
     const val ASSISTANT = "com.google.android.katniss"
 

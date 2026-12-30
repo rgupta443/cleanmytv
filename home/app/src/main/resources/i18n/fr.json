@@ -370,6 +370,9 @@
   "Bing every day": "Bing chaque jour",
   "Show where it was taken": "Afficher le lieu de prise de vue",
   "A small line in the bottom corner of Home says where Bing's picture was taken.": "Un petit texte dans le coin inférieur de l'accueil indique le lieu de prise de vue de l'image Bing.",
+  "Superheroes": "Super-héros",
+  "Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead.": "Des héros volent au-dessus d'une ville de nuit derrière les applis. Avec un fond d'écran, des braises flottent dessus à la place.",
+  "hero superhero cape city animated moving background": "héros super-héros cape ville fond animé",
   "Snow": "Neige",
   "Gentle snow over the wallpaper, behind the apps. The Christmas theme turns it on.": "Une neige légère sur le fond d'écran, derrière les applis. Le thème de Noël l'active.",
   "Bing's new picture becomes the wallpaper each day. Picking another wallpaper doesn't stop it; this switch does.": "La nouvelle image Bing devient le fond d'écran chaque jour. Choisir un autre fond d'écran ne l'arrête pas ; seul cet interrupteur le fait.",
@@ -952,5 +955,7 @@
   "Leave {app} out of Continue watching": "Écarter {app} de Reprendre la lecture",
   "Show in Continue watching": "Montrer dans Reprendre la lecture",
   "Leave out of Continue watching": "Écarter de Reprendre la lecture",
-  "Until the TV restarts": "Jusqu'au redémarrage du téléviseur"
+  "Until the TV restarts": "Jusqu'au redémarrage du téléviseur",
+  "Moving Spider-Man": "Spider-Man animé",
+  "His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off.": "Sa tête suit l'application sélectionnée. Il couvre le fond d'écran tant que c'est activé ; une nouvelle image le désactive."
 }

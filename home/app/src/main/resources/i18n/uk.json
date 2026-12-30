@@ -370,6 +370,9 @@
   "Bing every day": "Bing щодня",
   "Show where it was taken": "Де зроблено знімок",
   "A small line in the bottom corner of Home says where Bing's picture was taken.": "Короткий рядок у нижньому кутку Home: де зроблено знімок Bing.",
+  "Superheroes": "Супергерої",
+  "Heroes fly over a night city behind the apps. With a wallpaper, glowing embers drift over it instead.": "Герої літають над нічним містом позаду додатків. Зі шпалерами замість них пливуть жевріючі іскри.",
+  "hero superhero cape city animated moving background": "герой супергерой плащ місто анімоване тло",
   "Snow": "Сніг",
   "Gentle snow over the wallpaper, behind the apps. The Christmas theme turns it on.": "Тихий сніг поверх шпалер, позаду додатків. Тема Christmas вмикає його сама.",
   "Bing's new picture becomes the wallpaper each day. Picking another wallpaper doesn't stop it; this switch does.": "Щодня нова картинка Bing стає шпалерами. Вибір інших шпалер цього не скасовує — скасовує цей перемикач.",
@@ -952,5 +955,7 @@
   "Leave {app} out of Continue watching": "Не показувати {app} у «Продовжити перегляд»",
   "Show in Continue watching": "Показувати в «Продовжити перегляд»",
   "Leave out of Continue watching": "Не показувати в «Продовжити перегляд»",
-  "Until the TV restarts": "До перезавантаження телевізора"
+  "Until the TV restarts": "До перезавантаження телевізора",
+  "Moving Spider-Man": "Рухома Людина-павук",
+  "His head follows the app you're on. He covers the wallpaper while this is on; a new picture switches it off.": "Її голова стежить за вибраним застосунком. Поки її ввімкнено, вона закриває шпалери; нова картинка її вимикає."
 }
