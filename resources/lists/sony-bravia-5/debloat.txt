@@ -1,0 +1,53 @@
+# Sony BRAVIA 5 (K-XR50, BRAVIA 4K AE2 / BRAVIA_AE2), Google TV 14
+# From cleanyourtv's examples/sony-bravia-ae2/debloat-k55xr50-eu.txt, by Gathin23 and contributors (MIT),
+# which was used daily with a PlayStation 5 on HDMI. This one keeps more on.
+# Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
+#
+# Nothing here touches HDMI, CEC, Bluetooth or Sony's audio and picture services: a PlayStation 5 on HDMI,
+# with its sound sent on to Bluetooth headphones, needs them all.
+#
+# Stock launcher: com.google.android.apps.tv.launcherx, Google TV's own. The Home screen step switches it off.
+
+# Tracking and usage data:
+tv.samba.ssm                                   # Samba TV: recognises what's on screen and reports it
+tv.samba.ssm.ui                                # Samba TV's opt-in and settings screens
+com.qterics.da.product                         # Qterics device agent
+com.sony.dtv.da.service                        # Sony device agent
+com.sonyericsson.idd.agent                     # Sony usage data
+com.sony.dtv.usercontext                       # viewing context for recommendations
+com.google.android.feedback                    # Google feedback
+com.sony.dtv.sonybugreportsys                  # bug-report uploader
+com.sony.dtv.b2b.vendorprotocol                # broadcasts model, MAC and IP on the network
+
+# Promotions, shop demo and help:
+com.sony.dtv.promos                            # Sony promotions
+com.sony.dtv.sonyselect                        # Sony Select
+com.sony.dtv.sonytab                           # Sony tab on the Google TV home
+android.autoinstalls.config.sony.bravia        # Play auto-install of partner apps
+com.sony.dtv.demosupport                       # shop demo
+com.sony.dtv.demosystemsupport                 # shop demo
+com.sony.dtv.multiscreendemo                   # shop demo
+com.sony.dtv.customersupport                   # Help tile
+com.sony.dtv.smarthelp                         # Sony help
+com.sony.dtv.helpguidecontents                 # on-TV help guide
+
+# Extras nobody uses here:
+com.sony.dtv.calibrationmonitor                # professional calibration
+com.sony.dtv.osat.music.toast                  # music pop-up
+com.android.printspooler                       # printing
+
+# Kept on purpose:
+# com.google.android.katniss                   # Google Assistant: the remote's mic button
+# com.sony.dtv.seeds.iot                       # Sony | BRAVIA Connect phone app: sonysystemservice asks for it
+# com.sony.dtv.smartmediaapp                   # USB media player
+# com.sony.huey.dlna.module                    # DLNA
+# com.sonyericsson.dlna                        # DLNA
+# com.sony.dtv.gestureapp                      # camera gestures
+# com.google.android.youtube.tvmusic           # YouTube Music
+# com.crunchyroll.crunchyroid                  # Crunchyroll
+# com.sonypicturescore                         # Sony Pictures Core
+# com.google.android.play.games                # Play Games
+# com.google.android.marvin.talkback           # TalkBack screen reader
+# com.sony.dtv.livingfit                       # Sony's screensaver
+# com.sony.dtv.sensingfusionservice            # without it, Display & Sound settings went blank on one BRAVIA 5
+# com.google.android.tungsten.setupwraith      # can own the saved Wi-Fi; the Home screen step checks, then switches it off if needed
