@@ -3,8 +3,8 @@
 // repeat checks within an hour, like a window reload. Nothing is downloaded here: updater.ts does that.
 import type { UpdateInfo } from '@shared/api'
 
-const URL_LATEST = 'https://api.github.com/repos/wingedpanther/cleanmytv/releases/latest'
-const RELEASES = 'https://github.com/wingedpanther/cleanmytv/releases/'
+const URL_LATEST = 'https://api.github.com/repos/rgupta443/cleanmytv/releases/latest'
+const RELEASES = 'https://github.com/rgupta443/cleanmytv/releases/'
 const EVERY_MS = 60 * 60 * 1000
 
 export interface UpdateCache {

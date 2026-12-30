@@ -13,7 +13,7 @@ describe('update check', () => {
 
   it('asks GitHub, then answers from the cache for an hour', async () => {
     const first = await check('0.2.1', {}, 1000, reply('v0.3.0'))
-    expect(first.info).toEqual({ current: '0.2.1', latest: '0.3.0', available: true, url: 'https://github.com/wingedpanther/cleanmytv/releases/tag/v0.3.0' })
+    expect(first.info).toEqual({ current: '0.2.1', latest: '0.3.0', available: true, url: 'https://github.com/rgupta443/cleanmytv/releases/tag/v0.3.0' })
     const cached = await check('0.2.1', first.cache, 2000, (async () => { throw new Error('should not fetch') }) as unknown as typeof fetch)
     expect(cached.info.latest).toBe('0.3.0')
     const later = await check('0.2.1', first.cache, 1000 + 61 * 60_000, reply('v0.3.1'))

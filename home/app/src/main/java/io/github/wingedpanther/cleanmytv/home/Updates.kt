@@ -26,7 +26,7 @@ data class HomeRelease(val version: String, val tag: String, val apk: String, va
  * installer, which asks the owner to confirm. It's signed with the same key, so every setting stays.
  */
 object Updates {
-    private const val LATEST = "https://api.github.com/repos/wingedpanther/cleanmytv/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/rgupta443/cleanmytv/releases/latest"
     private val ASSET = Regex("^CleanMyTV-Home-(\\d+\\.\\d+\\.\\d+)\\.apk$")
     // GitHub's API and the hosts its release downloads redirect to; nothing else is followed.
     private val HOSTS = setOf("api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
