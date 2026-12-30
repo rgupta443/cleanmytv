@@ -41,7 +41,7 @@ export const DEFAULTS: HomeConfig = {
 }
 
 const CHOICES = {
-  layout: ['shelf', 'split', 'rail', 'bau', 'glass', 'teletext', 'carousel', 'fan', 'grid'],
+  layout: ['shelf', 'split', 'rail', 'bau', 'glass', 'teletext', 'carousel', 'fan', 'grid', 'showcase'],
   focus: ['lift', 'glow', 'outline', 'none'],
   clock: ['time_date', 'time', 'off'],
   clock_font: ['mono', 'ui'],

@@ -242,7 +242,9 @@ export interface HomeStatus {
   lostButtons?: { pkg: string; buttons: string[]; off: boolean }[]
 }
 
-export type HomeLayout = 'shelf' | 'split' | 'rail' | 'bau' | 'glass' | 'teletext' | 'carousel' | 'fan' | 'grid'
+/** Showcase: the least white in the dock's tray, as TRAY_GLASS in the launcher's HomeScreen.kt. */
+export const TRAY_GLASS = 14
+export type HomeLayout = 'shelf' | 'split' | 'rail' | 'bau' | 'glass' | 'teletext' | 'carousel' | 'fan' | 'grid' | 'showcase'
 export type HomeSection = 'nowplaying' | 'recent' | 'screentime' | 'dock' | 'watchnext' | 'rows' | 'folders' | 'grid'
 export type QuickId = 'settings' | 'wifi' | 'inputs' | 'bluetooth' | 'display' | 'apps' | 'sleep' | 'search' | 'music' | 'panel' | 'themes' | 'fireplace' | 'memory' | 'customize' | 'timer' | 'screentime' | 'guest' | 'find' | 'allapps'
 /** A saved look for the day and night switch. */

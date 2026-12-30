@@ -12,13 +12,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -82,16 +87,29 @@ internal fun PortraitWallpaper(active: Boolean, motion: Boolean) {
         }
     }
     val pictures = frames ?: return
-    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-        drawRect(Brush.radialGradient(listOf(Color(0xff476e98), Color(0xff070e1b)), Offset(.48f * size.width, .3f * size.height), .55f * size.width))
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) { room() }
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) { figure(pictures[portraitPose(gaze.value)], pictures[POSES]) }
+}
+
+/** The figure looking ahead, at half size: what frosted glass over it blurs. */
+internal fun portraitStill(ctx: Context): ImageBitmap {
+    fun picture(i: Int) = ctx.assets.open("portraits/portrait$i.webp").use { requireNotNull(BitmapFactory.decodeStream(it)).asImageBitmap() }
+    val out = ImageBitmap(960, 540)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(out), Size(960f, 540f)) {
+        room()
+        figure(picture(portraitPose(.5f)), picture(POSES))
     }
-    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-        val h = size.height.roundToInt()
-        val w = (size.height * .85f).roundToInt()
-        val left = (STANDS_AT * size.width - w / 2f).roundToInt()
-        val upper = (size.height * 560f / 760).roundToInt()
-        drawImage(pictures[portraitPose(gaze.value)], dstOffset = IntOffset(left, 0), dstSize = IntSize(w, upper))
-        drawImage(pictures[POSES], dstOffset = IntOffset(left, upper), dstSize = IntSize(w, h - upper))
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xff070e1b)), size.height * .59f, size.height * .85f))
-    }
+    return out
+}
+
+private fun DrawScope.room() = drawRect(Brush.radialGradient(listOf(Color(0xff476e98), Color(0xff070e1b)), Offset(.48f * size.width, .3f * size.height), .55f * size.width))
+
+private fun DrawScope.figure(head: ImageBitmap, shoulders: ImageBitmap) {
+    val h = size.height.roundToInt()
+    val w = (size.height * .85f).roundToInt()
+    val left = (STANDS_AT * size.width - w / 2f).roundToInt()
+    val upper = (size.height * 560f / 760).roundToInt()
+    drawImage(head, dstOffset = IntOffset(left, 0), dstSize = IntSize(w, upper))
+    drawImage(shoulders, dstOffset = IntOffset(left, upper), dstSize = IntSize(w, h - upper))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xff070e1b)), size.height * .59f, size.height * .85f))
 }

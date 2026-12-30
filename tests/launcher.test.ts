@@ -556,6 +556,7 @@ describe('CleanMyTV Home', () => {
 
   it('gives Grid the access its blocks need, since Grid has no Sections list', async () => {
     const listener = 'io.github.wingedpanther.cleanmytv.home/io.github.wingedpanther.cleanmytv.home.NowPlayingListener'
+    expect(await H.setConfig({ layout: 'showcase' })).toMatchObject({ layout: 'showcase' })
     await H.setConfig({ layout: 'shelf', sections: ['dock', 'grid'] })
     expect(tv.commands.at(-1)).toBe('appops set io.github.wingedpanther.cleanmytv.home GET_USAGE_STATS default')
     // The usual blocks: Now playing, Continue watching and Screen time, though Sections has none of them.

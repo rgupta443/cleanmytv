@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ApplyResult, ButtonAction, HomeButton, HomeConfig, HomeGroup, HomeTheme, ThemeBackup, HomeLayout, HomeSection, HomeStatus, KeyPress, LookSlot, QuickEntry, QuickId, TvApp } from '@shared/api'
+import { TRAY_GLASS } from '@shared/api'
 import { followNewApps } from '@shared/rows'
 import type { ScreenProps } from '../App'
 import { AppOrder } from '../components/AppOrder'
@@ -829,6 +830,7 @@ function Groups(props: { kind: 'rows' | 'folders'; title: string; hint: string; 
 
 const LAYOUTS: { id: HomeLayout; label: string; hint: string; mini: [number, number, number, number, boolean][] }[] = [
   { id: 'shelf', label: t('Shelf'), hint: t('Top bar, open space, apps lower down.'), mini: [[6, 6, 30, 6, true], [64, 6, 30, 6, true], [6, 40, 88, 24, false], [6, 72, 88, 18, true]] },
+  { id: 'showcase', label: t('Showcase'), hint: t('Like Apple TV: the wallpaper fills the screen, the dock sits in a frosted tray at the bottom, and everything else is below it.'), mini: [[70, 6, 24, 6, true], [6, 52, 88, 26, true], [10, 57, 17, 16, false], [31, 57, 17, 16, false], [52, 57, 17, 16, false], [73, 57, 17, 16, false], [6, 86, 88, 8, true]] },
   { id: 'split', label: t('Split'), hint: t('Clock and quick settings on the left, apps on the right.'), mini: [[6, 10, 26, 18, true], [6, 62, 20, 24, true], [38, 8, 56, 26, false], [38, 42, 56, 18, true]] },
   { id: 'rail', label: t('Rail'), hint: t('Icons down the left edge that open with labels.'), mini: [[3, 6, 6, 84, true], [70, 6, 24, 8, true], [16, 24, 78, 28, false], [16, 60, 78, 18, true]] },
   { id: 'glass', label: t('Glass'), hint: t('What the focused dock app has to continue, in large type, and the dock in a glass tray. Amber unless you pick an accent.'), mini: [[6, 6, 30, 6, true], [6, 18, 50, 14, true], [6, 36, 26, 4, false], [20, 76, 60, 16, true]] },
@@ -931,6 +933,11 @@ function LayoutTab({ apps, cfg, set, sdk }: { apps: TvApp[]; cfg: HomeConfig; se
         {(cfg.layout === 'carousel' || cfg.layout === 'fan') && (
           <div style={{ marginTop: 14 }}>
             <Toggle label={t("App icons on the cards")} hint={t("Each card shows the app's banner, or its icon in the Icon style from Look & wallpaper. Off, each card is a plain colour.")} checked={cfg.card_icons} onChange={(v) => set({ card_icons: v })} />
+          </div>
+        )}
+        {cfg.layout === 'showcase' && (
+          <div style={{ marginTop: 14 }}>
+            <Slider label={t('Glass behind the dock')} hint={t('How white the frosted tray is.')} value={Math.max(cfg.dock_glass, TRAY_GLASS)} min={TRAY_GLASS} max={60} unit="%" onChange={(v) => set({ dock_glass: v }, 250)} />
           </div>
         )}
         {cfg.layout === 'shelf' && (
@@ -1156,7 +1163,7 @@ function LayoutTab({ apps, cfg, set, sdk }: { apps: TvApp[]; cfg: HomeConfig; se
               </button>
             ))}
           </div>
-          {cfg.layout === 'shelf' && (
+          {(cfg.layout === 'shelf' || cfg.layout === 'showcase') && (
             <Slider label={t('Glass behind the clock')} hint={t('A capsule of frosted wallpaper behind the time. 0 is off.')} value={cfg.clock_glass} min={0} max={60} unit="%" onChange={(v) => set({ clock_glass: v }, 250)} />
           )}
         </div>
@@ -1558,7 +1565,7 @@ function Shading({ cfg, set }: { cfg: HomeConfig; set: SetFn }): ReactNode {
     <>
       <p style={{ margin: '18px 0 4px', fontWeight: 600 }}>{t('Shading')}</p>
       <p className="small muted" style={{ marginTop: 0 }}>{t('Shades in your background colour keep the top bar and the app names readable. Reach is how far down or up each one goes.')}</p>
-      {cfg.layout === 'shelf' ? (
+      {cfg.layout === 'shelf' || cfg.layout === 'showcase' ? (
         <>
           <Slider label={t('Top shade')} value={cfg.shade_top} min={0} max={100} unit="%" onChange={(v) => set({ shade_top: v }, 300)} />
           <Slider label={t('Top shade reach')} value={cfg.shade_top_reach} min={0} max={100} unit="%" onChange={(v) => set({ shade_top_reach: v }, 300)} />
@@ -1566,8 +1573,10 @@ function Shading({ cfg, set }: { cfg: HomeConfig; set: SetFn }): ReactNode {
       ) : (
         <p className="small muted">{t('The top shade is part of the Shelf layout.')}</p>
       )}
+      {cfg.layout !== 'showcase' && <>
       <Slider label={t('Bottom shade')} value={cfg.shade_bottom} min={0} max={100} unit="%" onChange={(v) => set({ shade_bottom: v }, 300)} />
       <Slider label={t('Bottom shade reach')} value={cfg.shade_bottom_reach} min={0} max={100} unit="%" onChange={(v) => set({ shade_bottom_reach: v }, 300)} />
+      </>}
       {cfg.follow_colour ? (
         <>
           <Slider label={t('App colour')} hint={t("The focused app's colour, washing in from the top.")} value={cfg.wash} min={0} max={100} unit="%" onChange={(v) => set({ wash: v }, 300)} />

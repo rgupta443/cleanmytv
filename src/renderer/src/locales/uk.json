@@ -1663,5 +1663,8 @@
   "A video is playing as the background.": "Тлом іде відео.",
   "Your picture is on the TV.": "Ваша картинка на телевізорі.",
   "Drop a picture here": "Перетягніть картинку сюди",
-  "It is cropped to fill the screen and becomes the background straight away.": "Вона обрізається під екран і одразу стає тлом."
+  "It is cropped to fill the screen and becomes the background straight away.": "Вона обрізається під екран і одразу стає тлом.",
+  "Showcase": "Вітрина",
+  "Like Apple TV: the wallpaper fills the screen, the dock sits in a frosted tray at the bottom, and everything else is below it.": "Як на Apple TV: шпалери на весь екран, док унизу на підкладці з матового скла, а все інше під ним.",
+  "How white the frosted tray is.": "Наскільки біла підкладка з матового скла."
 }

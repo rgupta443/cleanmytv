@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { HomeConfig, QuickEntry, QuickId, TvApp } from '@shared/api'
+import { TRAY_GLASS } from '@shared/api'
 import { lang, t } from '../lib/i18n'
 import { cardColours } from '@shared/screentime'
 import { gridRect, type GridBlock } from '@shared/grid'
@@ -503,7 +504,7 @@ export function HomePreview({ apps, cfg }: { apps: TvApp[]; cfg: HomeConfig }): 
     return pkg ? apps.some((a) => a.pkg === pkg) : quickOnTv(cfg, q as QuickId)
   })
   // As on the TV: the bottom shade behind the rows, over the dimmed wallpaper.
-  const bottom = cfg.shade_bottom > 0 && cfg.shade_bottom_reach > 0 ? `linear-gradient(transparent ${100 - cfg.shade_bottom_reach}%, ${shade(cfg, cfg.shade_bottom)}), ` : ''
+  const bottom = cfg.layout !== 'showcase' && cfg.shade_bottom > 0 && cfg.shade_bottom_reach > 0 ? `linear-gradient(transparent ${100 - cfg.shade_bottom_reach}%, ${shade(cfg, cfg.shade_bottom)}), ` : ''
   const ground: CSSProperties = {
     background: cfg.has_wallpaper
       ? `${bottom}linear-gradient(rgba(0,0,0,${cfg.wallpaper_dim / 100}), rgba(0,0,0,${cfg.wallpaper_dim / 100})), linear-gradient(160deg, #6b5a3e, #2f3b2a 55%, #1a2418)`
@@ -761,6 +762,37 @@ export function HomePreview({ apps, cfg }: { apps: TvApp[]; cfg: HomeConfig }): 
         <div style={{ ...row, padding: '0 8px', color: tt.cyan }}>{t('Move with the arrows. OK opens it.')}</div>
         <div style={{ display: 'flex', marginTop: 6 }}>
           {words.map(([w, bg, ink]) => <span key={w} style={{ ...row, flex: 1, padding: '0 12px', background: bg, color: ink, fontWeight: 700 }}>{w}</span>)}
+        </div>
+      </div>
+    )
+  } else if (cfg.layout === 'showcase') {
+    const dock = cfg.sections.includes('dock') ? model(apps, cfg).dock : []
+    const names = cfg.icon_style !== 'banner' && cfg.show_names
+    // The tray reaches a gap out past the tiles; 47 stays under it, where the next title peeks out.
+    const w = Math.min(200, (W - SAFE_X * 2 - GAP * 4) / Math.max(1, Math.min(5, dock.length))) * (cfg.dock_scale / 100)
+    const glass = Math.max(cfg.dock_glass, TRAY_GLASS) / 100
+    body = (
+      <div style={{ height: '100%', position: 'relative', overflow: 'hidden', background: `linear-gradient(${shade(cfg, cfg.shade_top)}, transparent ${cfg.shade_top_reach}%)` }}>
+        <div style={{ position: 'absolute', top: SAFE_Y, left: SAFE_X, right: SAFE_X, display: 'flex', alignItems: 'flex-start' }}>
+          <div style={{ fontSize: 20, fontWeight: 500, flex: 1, paddingTop: 4 }}>{greet}</div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
+            <Clock cfg={cfg} size={26} dateSize={12} align="right" />
+            <div style={{ display: 'flex', gap: 10 }}>
+              {quick.map((q) => (
+                <span key={q} style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.08)', display: 'grid', placeItems: 'center' }}>
+                  <QuickMark q={q} apps={apps} size={22} />
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{ position: 'absolute', left: SAFE_X - GAP, right: SAFE_X - GAP, bottom: 47 }}>
+          {dock.length > 0 && (
+            <div style={{ display: 'flex', gap: GAP, padding: `20px ${GAP}px`, borderRadius: 28, overflow: 'hidden', background: `rgba(255,255,255,${glass})`, border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(24px)' }}>
+              {dock.map((a, i) => <div key={a.pkg} style={{ flex: 'none' }}><Tile app={a} w={w} names={names} focused={i === 0} cfg={cfg} /></div>)}
+            </div>
+          )}
+          <div style={{ position: 'absolute', top: '100%', left: GAP, paddingTop: 12, fontSize: 18, fontWeight: 500 }}>{cfg.sections.includes('watchnext') ? t('Continue watching') : cfg.names.all_apps ?? t('All apps')}</div>
         </div>
       </div>
     )

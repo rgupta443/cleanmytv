@@ -1663,5 +1663,8 @@
   "A video is playing as the background.": "Um vídeo está tocando como fundo.",
   "Your picture is on the TV.": "Sua imagem está na TV.",
   "Drop a picture here": "Solte uma imagem aqui",
-  "It is cropped to fill the screen and becomes the background straight away.": "Ela é cortada para preencher a tela e vira o fundo na hora."
+  "It is cropped to fill the screen and becomes the background straight away.": "Ela é cortada para preencher a tela e vira o fundo na hora.",
+  "Showcase": "Vitrine",
+  "Like Apple TV: the wallpaper fills the screen, the dock sits in a frosted tray at the bottom, and everything else is below it.": "Como na Apple TV: o papel de parede ocupa a tela, o dock fica embaixo em uma bandeja de vidro fosco e todo o resto vem abaixo dele.",
+  "How white the frosted tray is.": "O quanto a bandeja de vidro fosco é branca."
 }

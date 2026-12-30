@@ -82,10 +82,10 @@ fun LookCustomization(config: HomeConfig, ctx: Context) {
 
         // Shading, as on the desktop app's Look tab: strength and how far each shade reaches.
         val shades = buildList {
-            if (config.layout == "shelf") {
+            if (config.layout == "shelf" || config.layout == "showcase") {
                 add(Triple(tr("Top shade"), "shade_top", config.shadeTop)); add(Triple(tr("Top shade reach"), "shade_top_reach", config.shadeTopReach))
             }
-            add(Triple(tr("Bottom shade"), "shade_bottom", config.shadeBottom)); add(Triple(tr("Bottom shade reach"), "shade_bottom_reach", config.shadeBottomReach))
+            if (config.layout != "showcase") { add(Triple(tr("Bottom shade"), "shade_bottom", config.shadeBottom)); add(Triple(tr("Bottom shade reach"), "shade_bottom_reach", config.shadeBottomReach)) }
             if (config.followColour) {
                 add(Triple(tr("App colour"), "wash", config.wash)); add(Triple(tr("App colour reach"), "wash_reach", config.washReach))
             }

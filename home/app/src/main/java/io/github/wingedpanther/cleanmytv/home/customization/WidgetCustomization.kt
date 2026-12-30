@@ -91,7 +91,7 @@ fun WidgetCustomization(config: HomeConfig, ctx: Context) {
             onSelect = { ConfigStore.update(ctx, JSONObject().put("clock_font", it)) }
         )
 
-        if (config.layout == "shelf") TvSlider(
+        if (config.layout == "shelf" || config.layout == "showcase") TvSlider(
             title = tr("Glass behind the clock"),
             value = config.clockGlass,
             min = 0, max = 60, unit = "%",

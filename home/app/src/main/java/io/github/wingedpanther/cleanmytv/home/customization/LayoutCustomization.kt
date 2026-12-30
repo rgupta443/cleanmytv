@@ -34,6 +34,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.wingedpanther.cleanmytv.home.ConfigStore
 import io.github.wingedpanther.cleanmytv.home.HomeConfig
+import io.github.wingedpanther.cleanmytv.home.TRAY_GLASS
 import io.github.wingedpanther.cleanmytv.home.WatchNext
 import io.github.wingedpanther.cleanmytv.home.canOpen
 import io.github.wingedpanther.cleanmytv.home.quickActions
@@ -70,13 +71,14 @@ fun LayoutCustomization(config: HomeConfig, ctx: Context) {
         // --- Layout Mode & Top Space ---
         TvRadioGroup(
             title = tr("Layout"),
-            options = listOf("shelf" to tr("Shelf"), "split" to tr("Split"), "rail" to tr("Rail"), "bau" to "Bauhaus", "glass" to tr("Glass"), "teletext" to "Teletext", "carousel" to tr("Carousel"), "fan" to tr("Fan"), "grid" to tr("Grid")),
+            options = listOf("shelf" to tr("Shelf"), "showcase" to tr("Showcase"), "split" to tr("Split"), "rail" to tr("Rail"), "bau" to "Bauhaus", "glass" to tr("Glass"), "teletext" to "Teletext", "carousel" to tr("Carousel"), "fan" to tr("Fan"), "grid" to tr("Grid")),
             current = config.layout,
             onSelect = { ConfigStore.update(ctx, JSONObject().put("layout", it)) }
         )
         // What the picked layout is, in the desktop app's words (S24).
         mapOf(
             "shelf" to tr("Top bar, open space, apps lower down."),
+            "showcase" to tr("Like Apple TV: the wallpaper fills the screen, the dock sits in a frosted tray at the bottom, and everything else is below it."),
             "split" to tr("Clock and quick settings on the left, apps on the right."),
             "rail" to tr("Icons down the left edge that open with labels."),
             "bau" to tr("A big bold clock and three shapes on the left, the top bar icons listed under them. Apps on the right."),
@@ -120,16 +122,18 @@ fun LayoutCustomization(config: HomeConfig, ctx: Context) {
         // Glass and Teletext place their own rows, so they leave out the space and these sections (W5).
         val simple = config.layout in setOf("glass", "teletext", "carousel", "fan", "grid")
         val lowRam = remember { (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.isLowRamDevice == true }
-        if (!simple) TvSlider(
+        if (!simple && config.layout != "showcase") TvSlider(
             title = tr("Space above the apps"),
             value = config.topSpace,
             min = 0, max = 80, unit = "%",
             onChange = { ConfigStore.update(ctx, JSONObject().put("top_space", it)) }
         )
-        if (config.layout == "shelf") TvSlider(
+        // Showcase always has its tray, so its slider starts at the tray's own glass.
+        val trayed = config.layout == "showcase"
+        if (config.layout == "shelf" || trayed) TvSlider(
             title = tr("Glass behind the dock"),
-            value = config.dockGlass,
-            min = 0, max = 60, unit = "%",
+            value = if (trayed) maxOf(config.dockGlass, TRAY_GLASS) else config.dockGlass,
+            min = if (trayed) TRAY_GLASS else 0, max = 60, unit = "%",
             onChange = { ConfigStore.update(ctx, JSONObject().put("dock_glass", it)) }
         )
 

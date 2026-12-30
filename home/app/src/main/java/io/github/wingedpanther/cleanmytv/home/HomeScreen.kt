@@ -87,6 +87,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -110,6 +112,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -206,9 +209,10 @@ private fun Wash(colour: androidx.compose.runtime.State<Color?>, cfg: HomeConfig
 /** The shade up from the bottom, and in Shelf the one down from the top, at [alpha] of their set strength. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.shades(cfg: HomeConfig, alpha: Float) {
     if (alpha <= 0f) return
-    if (cfg.shadeBottom > 0 && cfg.shadeBottomReach > 0)
+    // Showcase's tray carries its own shade, so the picture stays clear.
+    if (cfg.shadeBottom > 0 && cfg.shadeBottomReach > 0 && cfg.layout != "showcase")
         drawRect(Brush.verticalGradient(1f - cfg.shadeBottomReach / 100f to Color.Transparent, 1f to scrim(cfg, cfg.shadeBottom / 100f * alpha)))
-    if (cfg.layout == "shelf" && cfg.shadeTop > 0 && cfg.shadeTopReach > 0)
+    if ((cfg.layout == "shelf" || cfg.layout == "showcase") && cfg.shadeTop > 0 && cfg.shadeTopReach > 0)
         drawRect(Brush.verticalGradient(0f to scrim(cfg, cfg.shadeTop / 100f * alpha), cfg.shadeTopReach / 100f to Color.Transparent))
 }
 
@@ -231,6 +235,11 @@ internal val LocalBarsLayer = compositionLocalOf<(@Composable (Modifier) -> Unit
 internal val GAP = 16.dp
 // Room on each side of a row so a focused tile's glow, shadow and zoom aren't clipped.
 private val BLEED = 22.dp
+// Showcase: how far the tray reaches out past its tiles, the least white in its glass (the slider can add more), and
+// the room under it where the next section's title shows that there is more below.
+private val TRAY = GAP // the gap between tiles, so at rest the next one is just out of sight
+internal const val TRAY_GLASS = 14
+private val PEEK = 36.dp
 // The strip at the bottom kept for the Bing caption: the safe edge, its one line, and a gap above it.
 private val CAPTION_STRIP = SAFE_Y + 24.dp
 
@@ -265,7 +274,7 @@ internal class Home(all: List<TvApp>, val cfg: HomeConfig, recentPkgs: List<Stri
     val watch = WatchNext.pick(watching, byPkg.keys, cfg, removed = watchRemoved)
     fun app(pkg: String): TvApp? = byPkg[pkg]
     /** The section the focus starts in, its key and its apps. */
-    private val start: Pair<String, List<TvApp>>? = cfg.sections.firstNotNullOfOrNull { s ->
+    private val start: Pair<String, List<TvApp>>? = sectionOrder(cfg).firstNotNullOfOrNull { s ->
         when (s) {
             "recent" -> recent.takeIf { it.isNotEmpty() }?.let { "recent" to it }
             "dock" -> dock.takeIf { it.isNotEmpty() }?.let { "dock" to it }
@@ -684,7 +693,7 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
             if (moving != null) {
                 // Up and Down move by a line in All apps, in Bau's rows, and in a row that wraps like All apps.
                 val row = movingKey?.substringBefore(':')?.takeIf { it.startsWith("row") }?.removePrefix("row")?.toIntOrNull()
-                val rowLines = row != null && (cfg.layout == "bau" || (cfg.layout in setOf("shelf", "split", "rail") && home.rowGrid.getOrNull(row) == true))
+                val rowLines = row != null && (cfg.layout == "bau" || (cfg.layout in setOf("shelf", "split", "rail", "showcase") && home.rowGrid.getOrNull(row) == true))
                 val inGrid = movingKey?.startsWith("grid:") == true || rowLines
                 val glassDock = cfg.layout == "glass" && movingKey?.startsWith("dock:") == true
                 if (e.type == KeyEventType.KeyDown) when (e.key) {
@@ -748,9 +757,12 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
             Snow(running = resumed() && motion && !anyOpen)
         }
         // Shelf's glass panes frost a blurred copy of the wallpaper, made once per picture, off the main thread.
-        val wantFrost = cfg.layout == "shelf" && (cfg.dockGlass > 0 || cfg.clockGlass > 0) && !fireWall
-        val frost by produceState<ImageBitmap?>(null, wallpaper, wantFrost) {
-            value = wallpaper?.takeIf { wantFrost }?.let { w -> withContext(Dispatchers.Default) { runCatching { Frost.of(w) }.onFailure { Log.w(TAG, "frost: $it") }.getOrNull() } }
+        // Showcase frosts the moving figure too, from a still of it; a video has nothing to copy.
+        val figure = portraits && cfg.layout == "showcase"
+        val wantFrost = figure || !fireWall && (cfg.layout == "showcase" || cfg.layout == "shelf" && (cfg.dockGlass > 0 || cfg.clockGlass > 0))
+        val frost by produceState<ImageBitmap?>(null, wallpaper, wantFrost, figure) {
+            val picture = if (figure) withContext(Dispatchers.IO) { runCatching { portraitStill(ctx) }.getOrNull() } else wallpaper
+            value = picture?.takeIf { wantFrost }?.let { w -> withContext(Dispatchers.Default) { runCatching { Frost.of(w) }.onFailure { Log.w(TAG, "frost: $it") }.getOrNull() } }
         }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
             // Rows sit over the lower half of the photo; a ground-tinted shade keeps their names readable.
@@ -763,7 +775,7 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
             val barsOn = cfg.visualiser && !text
             val screenH = LocalConfiguration.current.screenHeightDp
             val barsRoom = if (barsOn) (screenH * minOf(cfg.vizHeight, 12) / 100f).dp else 0.dp
-            val barsBehind = cfg.layout in setOf("glass", "grid", "carousel", "fan")
+            val barsBehind = cfg.layout in setOf("glass", "grid", "carousel", "fan", "showcase")
             val barsLayer: (@Composable (Modifier) -> Unit)? = if (barsOn && barsBehind) { m -> Bars(visualiser, cfg, accent, m) } else null
             if (barsLayer != null && cfg.layout != "carousel" && cfg.layout != "fan") barsLayer(Modifier.align(Alignment.BottomCenter).fillMaxWidth())
             CompositionLocalProvider(LocalBarsRoom provides barsRoom, LocalBarsLayer provides barsLayer, LocalHomeAgain provides homeAgain) { when (cfg.layout) {
@@ -778,6 +790,7 @@ fun HomeScreen(visualiser: Visualiser, appsVersion: Int, open: androidx.compose.
                 "teletext" -> TeletextLayout(home, ui, appsVersion, moving, textPick, textActions)
                 "grid" -> GridLayout(home, ui, quick, onQuick, onAllApps = { showAllApps = true })
                 "carousel", "fan" -> CardsLayout(home, ui, quick, onQuick, onAllApps = { showAllApps = true }, appsVersion, fan = cfg.layout == "fan")
+                "showcase" -> CompositionLocalProvider(LocalFrost provides frost) { ShowcaseLayout(home, ui, quick, onQuick) }
                 else -> CompositionLocalProvider(LocalFrost provides frost) { ShelfLayout(home, ui, quick, onQuick) }
             } }
             if (!text) shownCaption?.let { BingCaption(it, visualiser, cfg, Modifier.align(Alignment.BottomEnd).padding(start = SAFE_X, end = SAFE_X, bottom = SAFE_Y)) }
@@ -1079,29 +1092,73 @@ private fun ShelfLayout(home: Home, ui: Ui, quick: List<QuickAction>, onQuick: (
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val open = maxHeight * (cfg.topSpace / 100f)
         Column(Modifier.fillMaxSize()) {
-            // Greeting on the left; on the right the clock, the date, and the quick-settings icons under them.
-            Row(Modifier.fillMaxWidth().padding(start = SAFE_X, end = SAFE_X, top = SAFE_Y), verticalAlignment = Alignment.Top) {
-                Box(Modifier.padding(top = 4.dp)) { Greeting(cfg, 20.sp) }
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End) {
-                    // A capsule of frosted glass behind the time, when the owner wants one (#151).
-                    if (cfg.clockGlass > 0 && cfg.clock != "off") Box(Modifier.frosted(cfg.clockGlass, 22.dp, dim = cfg.wallpaperDim / 100f).padding(horizontal = 18.dp, vertical = 8.dp)) {
-                        Clock(cfg, 26.sp, 12.sp, Alignment.End)
-                    } else Clock(cfg, 26.sp, 12.sp, Alignment.End)
-                    WeatherLine(ui, 13.sp, Modifier.padding(top = 4.dp))
-                    HourLine(ui, 13.sp, Modifier.padding(top = 6.dp))
-                    DayLine(ui, 13.sp, Modifier.padding(top = 6.dp))
-                    MemoryLine(ui, 13.sp, Modifier.padding(top = 4.dp))
-                    if (quick.isNotEmpty()) {
-                        if (cfg.clock != "off") Spacer(Modifier.height(10.dp))
-                        Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { quick.forEach { QuickButton(it, ui, onQuick) } }
-                    }
-                }
-            }
+            TopBar(ui, quick, onQuick)
             Sections(home, ui, Modifier.fillMaxSize(), PaddingValues(start = SAFE_X - BLEED, end = SAFE_X - BLEED, top = open, bottom = 96.dp), dockWidth = 200.dp)
         }
     }
 }
+
+/** Shelf's top bar, which Showcase uses too. [icons] goes on the row of quick-settings icons. */
+@Composable
+private fun TopBar(ui: Ui, quick: List<QuickAction>, onQuick: (QuickAction) -> Unit, modifier: Modifier = Modifier, icons: Modifier = Modifier.focusGroup()) {
+    val cfg = ui.cfg
+    // Greeting on the left; on the right the clock, the date, and the quick-settings icons under them.
+    Row(modifier.fillMaxWidth().padding(start = SAFE_X, end = SAFE_X, top = SAFE_Y), verticalAlignment = Alignment.Top) {
+        Box(Modifier.padding(top = 4.dp)) { Greeting(cfg, 20.sp) }
+        Spacer(Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.End) {
+            // A capsule of frosted glass behind the time, when the owner wants one (#151).
+            if (cfg.clockGlass > 0 && cfg.clock != "off") Box(Modifier.frosted(cfg.clockGlass, 22.dp, dim = cfg.wallpaperDim / 100f).padding(horizontal = 18.dp, vertical = 8.dp)) {
+                Clock(cfg, 26.sp, 12.sp, Alignment.End)
+            } else Clock(cfg, 26.sp, 12.sp, Alignment.End)
+            WeatherLine(ui, 13.sp, Modifier.padding(top = 4.dp))
+            HourLine(ui, 13.sp, Modifier.padding(top = 6.dp))
+            DayLine(ui, 13.sp, Modifier.padding(top = 6.dp))
+            MemoryLine(ui, 13.sp, Modifier.padding(top = 4.dp))
+            if (quick.isNotEmpty()) {
+                if (cfg.clock != "off") Spacer(Modifier.height(10.dp))
+                Row(icons, horizontalArrangement = Arrangement.spacedBy(10.dp)) { quick.forEach { QuickButton(it, ui, onQuick) } }
+            }
+        }
+    }
+}
+
+/**
+ * Showcase, after Apple TV: the wallpaper fills the screen, the dock sits in a frosted tray at the bottom, and
+ * everything else waits below it. Going down, the wallpaper blurs and darkens and the top bar fades away.
+ */
+@Composable
+private fun ShowcaseLayout(home: Home, ui: Ui, quick: List<QuickAction>, onQuick: (QuickAction) -> Unit) {
+    val list = rememberLazyListState()
+    // The list fills the screen, icons included, so Android finds nothing below them: Down is told where to go.
+    val rows = remember { FocusRequester() }
+    val frost = LocalFrost.current
+    val reach = with(androidx.compose.ui.platform.LocalDensity.current) { 200.dp.toPx() }
+    // Read only while drawing, so scrolling doesn't rebuild the screen.
+    fun away(): Float = showcaseAway(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, reach)
+    val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 } }
+    Box(Modifier.fillMaxSize().drawBehind {
+        val p = away()
+        if (p <= 0f) return@drawBehind
+        frost?.let { f ->
+            val scale = maxOf(size.width / f.width, size.height / f.height)
+            val w = (f.width * scale).roundToInt(); val h = (f.height * scale).roundToInt()
+            drawImage(f, dstOffset = IntOffset(((size.width - w) / 2).roundToInt(), ((size.height - h) / 2).roundToInt()), dstSize = IntSize(w, h), alpha = p)
+        }
+        drawRect(Color.Black.copy(alpha = 0.55f * p))
+    }) {
+        Sections(home, ui, Modifier.fillMaxSize(), PaddingValues(start = SAFE_X - BLEED, end = SAFE_X - BLEED, top = maxOf(LocalConfiguration.current.screenHeightDp, 1).dp, bottom = 96.dp), dockWidth = 200.dp, list = list, entry = Modifier.focusRequester(rows).focusRestorer())
+        // Out of sight, the icons can't take the focus either: Up from a row goes to the row above it.
+        TopBar(ui, quick, onQuick, Modifier.graphicsLayer { alpha = (1f - 2f * away()).coerceAtLeast(0f) }, Modifier.focusProperties { canFocus = atTop; down = rows })
+    }
+}
+
+/** How far Showcase has left its first screen, 0 to 1, from the list's first item in view and its [offset]. */
+internal fun showcaseAway(index: Int, offset: Int, reach: Float): Float = if (index > 0) 1f else (offset / reach).coerceIn(0f, 1f)
+
+/** The sections from top to bottom. Showcase keeps the dock first, since it is the one on the first screen. */
+internal fun sectionOrder(cfg: HomeConfig): List<String> =
+    if (cfg.layout == "showcase" && "dock" in cfg.sections) listOf("dock") + (cfg.sections - "dock") else cfg.sections
 
 /** Split: the time, greeting and quick settings hold the left third; the apps scroll on the right. */
 @Composable
@@ -1480,8 +1537,9 @@ private fun BauWatch(item: WatchItem, app: TvApp?, ui: Ui, modifier: Modifier) {
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun Sections(home: Home, ui: Ui, modifier: Modifier, padding: PaddingValues, dockWidth: Dp, showFolders: Boolean = true) {
+private fun Sections(home: Home, ui: Ui, modifier: Modifier, padding: PaddingValues, dockWidth: Dp, showFolders: Boolean = true, list: LazyListState = rememberLazyListState(), entry: Modifier = Modifier) {
     val cfg = ui.cfg
+    val showcase = cfg.layout == "showcase"
     // Rows keep Android TV's own sideways scrolling; only the column up and down follows STAY.
     val rowSpec = LocalBringIntoViewSpec.current
     BoxWithConstraints(modifier) {
@@ -1499,7 +1557,6 @@ private fun Sections(home: Home, ui: Ui, modifier: Modifier, padding: PaddingVal
         val n = home.dock.size.coerceIn(1, 5)
         val dockW: Dp = minOf(dockWidth, (inner - GAP * (n - 1)) / n) * (cfg.dockScale / 100f)
         // An app moved with the arrows can land in a row that isn't drawn yet: scroll there so it can keep focus.
-        val list = rememberLazyListState()
         BackToStart(list)
         LaunchedEffect(ui.movingKey, home.grid.size) {
             val key = ui.movingKey ?: return@LaunchedEffect
@@ -1541,10 +1598,10 @@ private fun Sections(home: Home, ui: Ui, modifier: Modifier, padding: PaddingVal
                 row.offset + row.size - first.offset
             }.collect { if (it != null) lead = it }
         }
-        val room = maxHeight - (if (ui.captioned) CAPTION_STRIP else 0.dp) - (SAFE_Y - 16.dp) - with(androidx.compose.ui.platform.LocalDensity.current) { lead.toDp() }
+        val room = maxHeight - (if (ui.captioned) CAPTION_STRIP else 0.dp) - (SAFE_Y - 16.dp) - (if (showcase) PEEK else 0.dp) - with(androidx.compose.ui.platform.LocalDensity.current) { lead.toDp() }
         val top = padding.calculateTopPadding().coerceAtMost(room.coerceAtLeast(0.dp))
-        CompositionLocalProvider(LocalBringIntoViewSpec provides column) { LazyColumn(Modifier.fillMaxSize().padding(bottom = if (ui.captioned) CAPTION_STRIP else 0.dp).fadeEdges(list, bottom = ui.captioned), state = list, contentPadding = PaddingValues(top = top, bottom = padding.calculateBottomPadding())) {
-            for (s in cfg.sections) when (s) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides column) { LazyColumn(entry.fillMaxSize().padding(bottom = if (ui.captioned) CAPTION_STRIP else 0.dp).fadeEdges(list, bottom = ui.captioned), state = list, contentPadding = PaddingValues(top = top, bottom = padding.calculateBottomPadding())) {
+            for (s in sectionOrder(cfg)) when (s) {
                 "nowplaying" -> ui.track?.let { t -> item("nowplaying") { Box(still) { NowPlayingCard(t, ui) } } }
                 "recent" -> if (home.recent.isNotEmpty()) {
                     item("recent-title") { SectionTitle(cfg.names["recent"] ?: tr("Recently used"), still) }
@@ -1552,11 +1609,16 @@ private fun Sections(home: Home, ui: Ui, modifier: Modifier, padding: PaddingVal
                 }
                 "screentime" -> if (ui.screenTimeSeen) item("screentime") { Box(still) { ScreenTimeCard(ui) } }
                 "dock" -> if (home.dock.isNotEmpty()) item("dock") {
+                    // Showcase's tray: the row slides inside it, cut off at its round corners.
+                    if (showcase) Box(Modifier.padding(horizontal = SAFE_X - TRAY).fillMaxWidth().frosted(maxOf(cfg.dockGlass, TRAY_GLASS), 28.dp, dim = cfg.wallpaperDim / 100f).clip(RoundedCornerShape(28.dp))) {
+                        TileRow("dock", home.dock, ui, dockW, big = true, rowSpec, PaddingValues(horizontal = TRAY, vertical = 20.dp), names = cfg.iconStyle != "banner" && cfg.showNames)
+                    } else {
                     // A pane of frosted glass the width of the row behind the dock, 14 dp out from the tiles (#151).
                     val pane = if (cfg.dockGlass > 0 && cfg.layout == "shelf")
                         Modifier.frosted(cfg.dockGlass, 26.dp, insetX = start + BLEED - 14.dp, insetY = 4.dp, dim = cfg.wallpaperDim / 100f) else Modifier
                     // The pane spans the row even when a few small tiles leave most of it empty.
                     Box(if (pane == Modifier) Modifier else Modifier.fillMaxWidth().then(pane)) { TileRow("dock", home.dock, ui, dockW, big = true, rowSpec, rowPad) }
+                    }
                 }
                 "watchnext" -> if (home.watch.isNotEmpty()) {
                     item("watchnext-title") { SectionTitle(tr("Continue watching"), still) }
@@ -1586,7 +1648,7 @@ private fun Sections(home: Home, ui: Ui, modifier: Modifier, padding: PaddingVal
 
 /** The keys of Sections' items, in the order it lays them out. */
 private fun sectionKeys(home: Home, ui: Ui, showFolders: Boolean): List<String> = buildList {
-    for (s in ui.cfg.sections) when (s) {
+    for (s in sectionOrder(ui.cfg)) when (s) {
         "nowplaying" -> if (ui.track != null) add("nowplaying")
         "recent" -> if (home.recent.isNotEmpty()) { add("recent-title"); add("recent") }
         "screentime" -> if (ui.screenTimeSeen) add("screentime")
@@ -1728,14 +1790,14 @@ private fun rememberRoll(state: LazyListState, count: Int): Roll {
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun TileRow(section: String, list: List<TvApp>, ui: Ui, w: Dp, big: Boolean, rowSpec: BringIntoViewSpec, pad: PaddingValues) {
+private fun TileRow(section: String, list: List<TvApp>, ui: Ui, w: Dp, big: Boolean, rowSpec: BringIntoViewSpec, pad: PaddingValues, names: Boolean = ui.cfg.showNames) {
     val state = rememberLazyListState()
     BackToStart(state)
     val roll = rememberRoll(state, list.size)
     val row = @Composable {
         LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(GAP), contentPadding = pad) {
             val tw = if (ui.shape == "wide") w else w * 0.72f
-            items(list.size, key = { list[it].pkg }) { i -> Tile(section, list[i], ui, Modifier.width(tw).then(roll.at(i)), big) }
+            items(list.size, key = { list[it].pkg }) { i -> Tile(section, list[i], ui, Modifier.width(tw).then(roll.at(i)), big, names) }
         }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides if (ui.cfg.pinFocus) PINNED else rowSpec) { row() }
@@ -1837,7 +1899,7 @@ private val PINNED = object : BringIntoViewSpec {
 }
 
 @Composable
-internal fun Tile(section: String, app: TvApp, ui: Ui, size: Modifier, big: Boolean) {
+internal fun Tile(section: String, app: TvApp, ui: Ui, size: Modifier, big: Boolean, names: Boolean = ui.cfg.showNames) {
     val ctx = LocalContext.current
     val shape = tileShape(ui.shape, big)
     // Mono icons with the Glow focus: the focused tile goes white with a black logo, as the top-bar icons do (#119).
@@ -1866,14 +1928,14 @@ internal fun Tile(section: String, app: TvApp, ui: Ui, size: Modifier, big: Bool
             when {
                 !banner -> IconTile(app, ui, inverted = inverted && focused)
                 app.banner -> Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else -> GeneratedTile(app, big, named = !ui.cfg.showNames)
+                else -> GeneratedTile(app, big, named = !names)
             }
             LiftLight(ui, focused)
             if (ui.movingKey == "$section:${app.pkg}") Box(Modifier.fillMaxSize().border(3.dp, ui.accent, shape))
             if (Lock.isLocked(ui.cfg, app.pkg)) LockBadge(Modifier.align(if (ui.shape == "round") Alignment.BottomCenter else Alignment.TopEnd))
             if (ui.cfg.newAppsTo.isNotEmpty() && NewApps.isNew(app.installed, System.currentTimeMillis())) NewBadge(Modifier.align(if (ui.shape == "round") Alignment.TopCenter else Alignment.TopStart))
         }
-        if (ui.cfg.showNames) {
+        if (names) {
             Text(app.label, color = TEXT, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (wide) TextAlign.Start else TextAlign.Center,
                 // With only the focused name showing, it may run past a narrow tile, as in Grid's Favourites.
                 modifier = Modifier.fillMaxWidth().then(if (ui.cfg.nameFocus && focused) Modifier.wrapContentWidth(if (wide) Alignment.Start else Alignment.CenterHorizontally, unbounded = true).widthIn(max = 240.dp) else Modifier)
